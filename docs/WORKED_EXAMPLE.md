@@ -1,6 +1,6 @@
 # Worked example: Vujanac et al. 2026 (Sci. Signal. 19, eaeb3869, DOI 10.1126/scisignal.aeb3869)
 
-Series used: Fig. 1, panel D-right, "IL-2 pulse Tregs": pSTAT5 (Y694 of STAT5A) MFI at 0, 0.25, 1, 2, 3 h. Values are digitized by eye from the figure (uncertainty about 1.5% of axis range) unless the CSV says `exact`.
+Series used: Fig. 1, panel D-right, "IL-2 pulse Tregs": pSTAT5 (Y694 of STAT5A) MFI at 0, 0.25, 1, 2, 3 h. Values are digitized by eye from the figure (the reading error is recorded with the private data) unless the CSV says `exact`.
 
 ## Run here (all executed; `pytest` in `phoskintime-models`: 11 passed; parity test 1 passed)
 - Curated CSV -> ChronosPTM study pack (`pktmodels.pack`).
@@ -16,7 +16,7 @@ Series used: Fig. 1, panel D-right, "IL-2 pulse Tregs": pSTAT5 (Y694 of STAT5A) 
 
 ## Modelling caveats that carry into the run card
 - The receptor drive `IL2R` is a placeholder (`exp(-0.02 t)`), not data. A single-site series with a prescribed drive and a conserved pool is weakly identifiable; do not read parameter values as findings.
-- With `fc_start` and the t=0 origin point (unlabelled in the figure), later fold changes are large (about 40 in an invented example), which dominates a linear-FC MSE; consider `log_fc_gaussian`.
+- With `fc_start` and the t=0 origin point (unlabelled in the figure), the series reaches a large fold change, which dominates a linear-FC MSE; consider `log_fc_gaussian`.
 - Digitized, not exact; `redistribute` is false and the licence is unchecked: keep the paper and supplement out of git.
 
 ## Licence

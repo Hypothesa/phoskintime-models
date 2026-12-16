@@ -5,6 +5,7 @@ import json, shutil, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from . import licence as L
+from .fetch import is_emulated
 from .util import ROOT, sha256_file
 
 
@@ -30,6 +31,9 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
     run = spec["run"]
     if visibility not in ("private", "public"):
         raise ValueError("visibility must be 'private' or 'public'")
+    emulated = is_emulated(data_ref)
+    if visibility == "public" and emulated:
+        raise ValueError("the records were emulated, not served by ChronosPTM; refusing to register the run as public")
     try:
         lic = L.load(run["study_key"], root)
     except L.LicenceError:
@@ -54,6 +58,7 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
         "producer": man.get("producer"),
         "visibility": visibility,
         "licence": {k: lic.get(k) for k in ("doi", "license", "redistribute_data", "numeric_values_ok")},
+        "data_source": {"source": data_ref.get("source"), "emulated": emulated},
         "data_ref": data_ref,
         "prescribed_inputs": spec["prescribed"],
         "mechanism": {"file": Path(mechanism_path).name, "sha256": sha256_file(mechanism_path)},

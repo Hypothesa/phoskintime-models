@@ -2,7 +2,7 @@
 
 **1. Curate** (the paper is the source). Keep the paper and supplement outside git (record DOI + sha256), read values from tables, or digitize figures, writing the long-format CSV (`tests/fixtures/synthetic_series.csv` shows the columns). Record for every value: figure/panel/series, units, error type, and whether the value is `exact`, `table` or `digitized` (with its uncertainty).
 
-**2. Pack** (`pkt-models pack`). One measured series -> one ChronosPTM study folder: `data.csv` (UniProt, Gene, PTM + one column per time) and `metadata.json` (what ingest.py reads **plus** doi, baseline_time, units, data origin, source figure; ingest ignores the extras today, see GAPS G1). Only measured values go in. Prescribed model inputs (a drive, a conserved pool) never do.
+**2. Pack** (`pkt-models pack`). One measured series -> one ChronosPTM study folder: `data.csv` (UniProt, Gene, PTM + one column per time) and `metadata.json` (what ingest.py reads **plus** doi, baseline_time, units, data origin, source figure; ingest ignores the extras today, see GAPS G1). One value per time: repeated times (replicates) are refused, so average or choose them in the curated CSV and record how. Only measured values go in. Prescribed model inputs (a drive, a conserved pool) never do.
 
 **3. Ingest into ChronosPTM** (owner action; the kit never touches the DB). Copy the pack to the chronosptm assets folder (DVC-tracked per its `docs/curating_studies.md`), run its ingest. Its KNOWN_ISSUES marks the problems that stopped `ingest.py` as fixed (see GAPS). `ingest.py` takes **every** new folder under its assets, so never put a scenario pack there. Only the pack's `data.csv` and `metadata.json` go in; the paper never does.
 

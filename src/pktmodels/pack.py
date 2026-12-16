@@ -18,10 +18,14 @@ def pack(long_csv, out_root, key, figure, panel, series_label, *, uniprot, gene,
     s = df[(df.source_figure == figure) & (df.source_panel == panel) & (df.series_label == series_label)].sort_values("time_h")
     if s.empty:
         raise ValueError(f"no rows for {figure} {panel} {series_label!r}")
+    times = [round(float(t) * time_scale_to_hours, 6) for t in s.time_h]
+    names = [f"{s.readout.iloc[0].split()[0]}_{t:g}h" for t in times]
+    if clash := sorted({t for t, n in zip(times, names) if names.count(n) > 1}):
+        raise ValueError(f"repeated times in {figure} {panel} {series_label!r}: {', '.join(str(int(t) if t == int(t) else t) for t in clash)} h. "
+                         "A pack holds one value per time: choose or average the replicates in the curated CSV and record how")
+    cols = dict(zip(names, times))
     out = Path(out_root) / key
     (out / "curation").mkdir(parents=True, exist_ok=True)
-    times = [round(float(t) * time_scale_to_hours, 6) for t in s.time_h]
-    cols = {f"{s.readout.iloc[0].split()[0]}_{t:g}h": t for t in times}
     row = {"UniProt": uniprot, "Gene": gene, "PTM": ptm, **dict(zip(cols, s.value.astype(float)))}
     pd.DataFrame([row]).to_csv(out / "data.csv", index=False)
     s.to_csv(out / "curation" / "source_long.csv", index=False)

@@ -43,5 +43,5 @@ def test_public_registration_refused_for_restricted_study(tmp_path):
     spec = build.load_run(ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml")
     b = tmp_path / "x.pkt.zip"; b.write_bytes(b"x")
     with pytest.raises(Exception):      # the bundle check or the licence gate stops it; neither lets it through
-        register.register(b, spec, {}, spec_path=ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml",
+        register.register(b, spec, {}, site_rows=None, spec_path=ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml",
                           mechanism_path=ROOT / "models" / "stat5_pulse.toml", visibility="public", root=ROOT)

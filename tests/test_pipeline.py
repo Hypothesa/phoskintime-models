@@ -67,5 +67,5 @@ def test_build_passes_library_validation(packed, tmp_path):
 def test_register_refuses_bad_bundle(tmp_path):
     bad = tmp_path / "x.pkt.zip"; bad.write_bytes(b"not a zip")
     with pytest.raises(Exception):
-        register.register(bad, build.load_run(ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"), {}, spec_path=ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml",
+        register.register(bad, build.load_run(ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"), {}, site_rows=None, spec_path=ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml",
                           mechanism_path=ROOT / "models" / "stat5_pulse.toml", root=tmp_path)

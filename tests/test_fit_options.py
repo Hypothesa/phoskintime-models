@@ -64,3 +64,10 @@ def test_other_values_raise_a_clear_error_and_write_nothing(tmp_path, monkeypatc
     with pytest.raises(ValueError, match=rf"\[fit\] {key} must be one of"):
         _build(tmp_path, monkeypatch, "bad", **{key: bad})
     assert not (tmp_path / "bad" / "proj").exists()
+
+
+def test_logfc_spec_differs_from_the_linear_spec_only_in_run_id_and_observation_model():
+    lin, log = build.load_run(SPEC), build.load_run(SPEC.with_name("vujanac2026_treg_il2_pulse_logfc.toml"))
+    assert (lin["fit"].pop("observation_model"), log["fit"].pop("observation_model")) == ("linear_fc_mse", "log_fc_gaussian")
+    assert lin["run"].pop("id") != log["run"].pop("id")
+    assert lin == log

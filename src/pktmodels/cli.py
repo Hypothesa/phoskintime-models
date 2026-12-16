@@ -17,8 +17,9 @@ def main(argv=None):
     f.add_argument("--out", required=True); f.add_argument("--allow-imputed", action="store_true")
     f.add_argument("--emulate", action="store_true", help="offline: run the documented ETL steps on the pack instead of calling the API")
     b = sub.add_parser("build", help="run spec + fetched data -> PhosKinTime project"); b.add_argument("spec"); b.add_argument("fetched"); b.add_argument("--out", required=True)
+    b.add_argument("--drive", help="fetched folder of the study that holds a measured drive")
     g = sub.add_parser("register", help="fitted bundle -> private/models/<study>/<run>/ (or models/ with --public) with RUN_CARD.json")
-    g.add_argument("spec"); g.add_argument("bundle"); g.add_argument("fetched"); g.add_argument("--allow-synthetic", action="store_true"); g.add_argument("--public", action="store_true", help="mark the run public: needs a licence that allows redistributing the data")
+    g.add_argument("spec"); g.add_argument("bundle"); g.add_argument("fetched"); g.add_argument("--drive", help="fetched folder of a measured drive, as given to build"); g.add_argument("--allow-synthetic", action="store_true"); g.add_argument("--public", action="store_true", help="mark the run public: needs an open licence with attribution, records from the API and a bundle without local paths")
     e = sub.add_parser("export-public", help="numeric-only CSV + DATA_LICENSE.md, gated by licences/<key>.toml"); e.add_argument("long_csv"); e.add_argument("study_key"); e.add_argument("--out", required=True)
     sub.add_parser("index"); sub.add_parser("verify")
     a = ap.parse_args(argv)
@@ -36,7 +37,7 @@ def main(argv=None):
         else:
             ap.error("fetch needs --api, --records or --emulate")
         ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], allow_imputed=a.allow_imputed, emulated=a.emulate)
-        ref.update({"doi": meta.get("doi"), "author_year": meta.get("author_year"), "study_id": study.get("id"), "study_name": study.get("name"), "api_url": a.api,
+        ref.update({"doi": meta.get("doi"), "data_origin": meta.get("data_origin"), "author_year": meta.get("author_year"), "study_id": study.get("id"), "study_name": study.get("name"), "api_url": a.api,
                     "via": "emulated ETL (offline)" if a.emulate else ("records file" if a.records else "api")})
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         ms.to_csv(out / "site_rows.csv", index=False)
@@ -44,11 +45,11 @@ def main(argv=None):
     if a.cmd == "build":
         import pandas as pd
         spec = B.load_run(a.spec); ref = json.loads((Path(a.fetched) / "data_ref.json").read_text())
-        print(B.build_project(spec, pd.read_csv(Path(a.fetched) / "site_rows.csv"), ref["times_min"], a.out)); return 0
+        print(B.build_project(spec, pd.read_csv(Path(a.fetched) / "site_rows.csv"), ref["times_min"], a.out, drive_data=B.load_drive(spec, a.drive))); return 0
     if a.cmd == "register":
         import pandas as pd
         spec = B.load_run(a.spec); ref = json.loads((Path(a.fetched) / "data_ref.json").read_text())
-        print(R.register(a.bundle, spec, ref, site_rows=pd.read_csv(Path(a.fetched) / "site_rows.csv"), spec_path=a.spec, mechanism_path=ROOT / spec["model"]["mechanism"], allow_synthetic=a.allow_synthetic, visibility="public" if a.public else "private")); return 0
+        print(R.register(a.bundle, spec, ref, site_rows=pd.read_csv(Path(a.fetched) / "site_rows.csv"), spec_path=a.spec, mechanism_path=ROOT / spec["model"]["mechanism"], allow_synthetic=a.allow_synthetic, visibility="public" if a.public else "private", drive_data=B.load_drive(spec, a.drive))); return 0
     if a.cmd == "export-public":
         print(X.export(a.long_csv, a.out, a.study_key)); return 0
     if a.cmd == "index":

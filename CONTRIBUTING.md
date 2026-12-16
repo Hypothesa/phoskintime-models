@@ -7,6 +7,9 @@ Never put real, private or paper-derived data in a commit, an issue, a pull requ
 figures, digitized points and rounded readings ("about 40"), whatever the licence of the paper. Use invented numbers and label
 them as invented. Everything in a public repository stays in its history.
 
+This holds for every contribution. The only study data that ever enter the repository are inside runs the maintainer registers with
+`pkt-models register --public`, from an openly licensed study, with its licence and attribution beside them.
+
 ## What is welcome
 - Documentation, tests and bug fixes: open a pull request.
 - Changes to model, fitting, ODE or data-processing code, to run specs or to licence records are reviewed by the owner. Open an

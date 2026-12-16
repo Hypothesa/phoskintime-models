@@ -17,7 +17,27 @@ What the tools do with it:
 - `pkt-models register --public` needs `redistribute_data = true`, because a bundle embeds the input series. The default
   `private` registration records the licence on the run card; `pkt-models verify` fails a `public` card whose licence does
   not allow it.
+- A public run also needs, or `register --public` refuses it:
+  - a DOI and an `attribution` sentence in the licence record. They go on the run card and into `DATA_LICENSE.md` beside the
+    bundle, with the link to the licence, the origin of the values and what was changed (fold change, minutes);
+  - records that the kit read from the ChronosPTM API itself, not from a file and not emulated;
+  - a bundle without paths to a home folder (next section);
+  - the same for the study of a measured drive, if the run uses one.
 - `private/` and `*.pdf`, `*.xlsx` are gitignored. Papers, supplements and the working digitized files stay local.
+
+## Public runs: work in a neutral folder
+
+A bundle records the folders of the project, the config and the installed package. They cannot be removed later, because every
+file of a bundle is hashed. So make a public run in a clone that is not under your home folder, with its own environment, and
+build the project there as well:
+
+```bash
+sudo install -d -o "$USER" /srv/pkt
+git clone https://github.com/bibymaths/phoskintime-models /srv/pkt/phoskintime-models
+cd /srv/pkt/phoskintime-models && uv sync --locked --extra dev
+```
+
+## The Vujanac record
 
 Vujanac et al. 2026 (Science Signaling): the PDF carries "exclusive licensee AAAS" and no Creative Commons licence, so
 the record says `AAAS-exclusive`, `redistribute_data=false`, `numeric_values_ok=false`. Basis for flipping

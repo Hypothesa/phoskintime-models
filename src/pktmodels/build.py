@@ -1,7 +1,7 @@
 """Run spec (runs/<id>.toml) + ChronosPTM data -> a PhosKinTime project folder. All model work goes through
 `phoskintime.networkmodel.api`; prescribed (unmeasured) inputs are declared in the spec and written to the inputs."""
 from __future__ import annotations
-import re, shutil, tomllib
+import json, re, shutil, tomllib
 from pathlib import Path
 import numpy as np
 import pandas as pd
@@ -23,9 +23,47 @@ def fit_options(spec: dict) -> dict:
     return {"observation_model": obs, "prior_file": PRIORS[obs], "initial_condition_policy": ic}
 
 
-def drive_series(d: dict, times_min) -> tuple[np.ndarray, np.ndarray]:
-    """(times, values) of the prescribed drive: the measured times plus the optional `grid_min` (exp_decay)."""
+def load_drive(spec: dict, folder) -> tuple[pd.DataFrame, dict] | None:
+    """(site rows, data_ref) of the fetched study that holds a measured drive; None for a drive declared in the spec."""
+    d = spec["prescribed"]["drive"]
+    if (d["kind"] == "measured") != (folder is not None):
+        raise ValueError("a measured drive needs its own fetched folder (--drive DIR)" if folder is None else
+                         f"--drive is only for [prescribed.drive] kind = \"measured\", the spec has {d['kind']!r}")
+    if folder is None:
+        return None
+    ref = json.loads((Path(folder) / "data_ref.json").read_text())
+    if ref.get("author_year") != d["study_key"]:
+        raise ValueError(f"[prescribed.drive] study_key is {d['study_key']!r}, the fetched drive is from {ref.get('author_year')!r}")
+    return pd.read_csv(Path(folder) / "site_rows.csv"), ref
+
+
+def _measured_series(d: dict, t: np.ndarray, drive_data) -> tuple[np.ndarray, np.ndarray]:
+    """The fetched fold changes of the drive's site, at its own times up to the last data time. Nothing is interpolated here."""
+    if drive_data is None:
+        raise ValueError("a measured drive needs the fetched drive study")
+    if "grid_min" in d or "k_per_min" in d:
+        raise ValueError("[prescribed.drive] a measured drive takes no k_per_min or grid_min: its times are the measured ones")
+    rows, ref = drive_data
+    row = rows[(rows.GeneID == d["gene"]) & (rows.Psite == d["site"])]
+    if len(row) != 1:
+        raise ValueError(f"[prescribed.drive] the fetched drive has {len(row)} rows for {d['gene']} {d['site']}, expected 1")
+    dt = np.asarray(ref["times_min"], float)
+    v = row.iloc[0][[f"x{i + 1}" for i in range(len(dt))]].to_numpy(float)
+    if not (np.isfinite(v).all() and (v > 0).all()):
+        raise ValueError("[prescribed.drive] every value of a measured drive must be above 0")
+    if dt[0] != t[0]:
+        raise ValueError(f"[prescribed.drive] the drive starts at {dt[0]:g} min, the data at {t[0]:g} min; both are relative to their first time")
+    if len(missing := t[~np.isin(t, dt)]):
+        raise ValueError(f"[prescribed.drive] the drive was not measured at {missing.tolist()} min, where there are data; it is not interpolated")
+    keep = dt <= t[-1]
+    return dt[keep], v[keep]
+
+
+def drive_series(d: dict, times_min, drive_data=None) -> tuple[np.ndarray, np.ndarray]:
+    """(times, values) of the drive. exp_decay: the measured times plus the optional `grid_min`. measured: `_measured_series`."""
     t = np.asarray(times_min, float)
+    if d["kind"] == "measured":
+        return _measured_series(d, t, drive_data)
     if d["kind"] != "exp_decay":
         raise ValueError(f"drive kind {d['kind']!r} not implemented")
     k, extra = float(d["k_per_min"]), np.asarray(d.get("grid_min", []), float)
@@ -42,10 +80,10 @@ def load_run(path) -> dict:
         return tomllib.load(fh)
 
 
-def input_table(spec: dict, site_rows: pd.DataFrame, times_min) -> tuple[pd.DataFrame, np.ndarray]:
+def input_table(spec: dict, site_rows: pd.DataFrame, times_min, drive_data=None) -> tuple[pd.DataFrame, np.ndarray]:
     """(the ms.csv table, its time grid): prescribed rows plus the fetched series. `register` rebuilds it to check a bundle."""
     run, pres = spec["run"], spec["prescribed"]
-    grid, drive = drive_series(pres["drive"], times_min)
+    grid, drive = drive_series(pres["drive"], times_min, drive_data)
     # The library reads every ms.csv column on the protein time grid, which is also the drive's. At added drive times the
     # data rows stay blank (dropped by the library); the drive row must have none (it would be read as 1).
     t = np.asarray(times_min, float); cols = [f"x{i + 1}" for i in range(len(grid))]
@@ -58,12 +96,12 @@ def input_table(spec: dict, site_rows: pd.DataFrame, times_min) -> tuple[pd.Data
     return pd.concat([pd.DataFrame(rows), sites], ignore_index=True), grid
 
 
-def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT) -> Path:
+def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT, drive_data=None) -> Path:
     from phoskintime.config_loader import shipped_file
     from phoskintime.networkmodel import api
     from phoskintime.networkmodel.example import config_text
     run = spec["run"]; options = fit_options(spec)
-    ms, grid = input_table(spec, site_rows, times_min)
+    ms, grid = input_table(spec, site_rows, times_min, drive_data)
     out = Path(out); data = out / "data"; data.mkdir(parents=True, exist_ok=True)
     ms.to_csv(data / "ms.csv", index=False)
     t = np.asarray(times_min, float)

@@ -77,6 +77,13 @@ def test_public_register_refuses_old_data_ref_that_only_says_via_emulated(do_reg
         do_register({"source": "chronosptm", "via": "emulated ETL (offline)"}, "public")
 
 
-def test_public_register_still_accepts_non_emulated_records(do_register, records_ref):
-    card = json.loads(do_register(records_ref, "public").read_text())
+def test_public_register_refuses_a_records_file(do_register, records_ref):
+    with pytest.raises(ValueError, match="not fetched from the ChronosPTM API"):
+        do_register(records_ref, "public")
+    assert not (do_register.root / "models").exists()
+    assert json.loads(do_register(records_ref, "private").read_text())["visibility"] == "private"
+
+
+def test_public_register_still_accepts_records_from_the_api(do_register, records_ref):
+    card = json.loads(do_register({**records_ref, "via": "api"}, "public").read_text())
     assert card["visibility"] == "public" and card["data_source"]["emulated"] is False

@@ -52,7 +52,7 @@ These are types, not papers. Any real candidate has to pass the checklist above.
 
 | type | why it suits | what to watch |
 |---|---|---|
-| **1. Ligand stimulation with the upstream kinase or receptor measured as well** | the drive comes from data instead of an assumption | the kit has only a decaying exponential drive today, so a measured one needs new code |
+| **1. Ligand stimulation with the upstream kinase or receptor measured as well** | the drive comes from data instead of an assumption | the drive must be measured at every data time, and that its site stands for the kinase activity stays an assumption |
 | **2. Inhibitor chase: stimulate, then block the kinase and follow the loss of the site** | with the kinase off, the fall reports the loss rate nearly on its own | incomplete or slow inhibition; the series starts high, which neither starting-fraction option is made for |
 | **3. Quantitative phosphoproteomics time course with deposited tables, one well-known site taken from it** | exact numbers, replicates, often total protein | the deposit's licence can differ from the article's; missing values; site numbering and isoforms |
 
@@ -70,7 +70,7 @@ Type 2 is the one most likely to separate the loss rate from the drive. Type 3 i
 | 6 | Back up ChronosPTM, then ingest this one pack (chronosptm: `docs/ingesting_a_study_pack.md`) | owner | anything but "Successfully ingested" |
 | 7 | `pkt-models fetch --api URL` and compare the series with the pack | owner | a key, metadata or value mismatch |
 | 8 | Write the run spec: observation model, starting fraction, drive, each assumption marked. Merge it to `main` **before** the fit, because the bundle records the commit | owner | an assumption has no note |
-| 9 | Build, check the inputs, fit, make the bundle, `check_bundle` | owner | any check fails, or a parameter sits at a bound |
+| 9 | In a neutral folder: build, check the inputs, fit, make the bundle, `check_bundle` | owner | any check fails, or a parameter sits at a bound |
 | 10 | Assess identifiability (profile likelihoods) and look at the bundle in the viewer | owner | the claim would rest on a parameter the data do not fix |
 | 11 | `pkt-models register … --public`, then `pkt-models verify` | owner | either refuses |
 | 12 | Pull request with the bundle, run card, licence record and index. `public-safety` and `verify` run in CI | owner | a check fails |
@@ -83,25 +83,26 @@ meant to be public, and give trial runs their own ids.
 | gate | refuses |
 |---|---|
 | `licences/<key>.toml` | `redistribute_data = true` with a licence that is not on the open list |
-| `register --public` | no licence record, no right to redistribute, emulated records, a bundle that does not belong to the spec and the data |
-| `verify` (CI) | a public card without the right to redistribute, a changed bundle |
+| `register --public` | no licence record, no right to redistribute, no attribution, records not read from the API, a bundle that names a home folder or does not belong to the spec and the data |
+| `verify` (CI) | a public card without the right to redistribute or without attribution, a changed bundle or `DATA_LICENSE.md` |
 | `public-safety` (CI) | files under `models/<study>/` without a licence record that allows them |
 
 The gate trusts the licence record. It cannot tell whether the record is right, so step 2 is the one that matters.
 
-## Open points before the first public run
+## What the kit now does for a public run
 
-Found by reading the code; none is fixed yet.
+These were open points of the first version of this page. They are covered by tests with invented data; no public run has been made.
 
-- [ ] **Attribution.** CC BY requires it. The run card copies the DOI and the licence but not the `attribution` sentence, and
-      `register --public` writes no data licence file beside the bundle (`export-public` does).
-- [ ] **Changes to the data.** CC BY asks for changes to be indicated. The card should say that values were converted to fold changes.
-- [ ] **Local paths.** A bundle records the folder it was run in. Run public fits from a neutral path, or have the library drop it.
-- [ ] **Contribution rule.** `CONTRIBUTING.md` forbids paper-derived data whatever the licence. It should name the owner's
-      public registration as the one exception.
-- [ ] **Records file.** `register --public` accepts records read from a file, which cannot be proven to come from ChronosPTM. Public runs
-      should require a fetch from the API.
-- [ ] **Measured drive.** Needed for study type 1.
+| point | now |
+|---|---|
+| attribution | on the run card and in `DATA_LICENSE.md` beside the bundle; refused without it; `verify` checks both |
+| changes to the data | stated on the card and in `DATA_LICENSE.md` |
+| local paths | a bundle that names a home folder is refused; work in a neutral folder ([licensing](LICENSING.md)) |
+| contribution rule | `CONTRIBUTING.md` names the maintainer's public registration as the only way study data enter the repository |
+| records file | refused for public runs: only records read from the API |
+| measured drive | `[prescribed.drive] kind = "measured"`, fetched as its own study ([flow](FLOW.md)) |
+
+Still open: an inhibitor chase (type 2) starts high, and neither starting-fraction option is made for that.
 
 ## Wording for a public run
 

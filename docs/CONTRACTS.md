@@ -10,8 +10,9 @@
 | imputation | linear interpolation, flagged `is_imputed` | fits observations only | refuse imputed rows (override must be recorded in `data_ref`) |
 | non-PTM readouts | `ptm_targets` required | protein rows have empty `Psite` | MFI or % readouts of a phospho-epitope are stored as the site's series with units in the metadata; total-protein series are not stored in ChronosPTM until it has a non-PTM readout type |
 | prescribed inputs | not data | `ms.csv` rows for a drive/pool | declared in `runs/<id>.toml [prescribed]`, copied to the run card; never uploaded as data |
+| measured drive | a study of its own | drive row of `ms.csv` | `[prescribed.drive] kind = "measured"` names its study key and site; fetched, never typed into a spec; no interpolation; its licence counts as well |
 | provenance | none (G1) | bundle `manifest.producer`, `provenance/` | run card ties bundle sha256 + records sha256 + spec sha256 + mechanism sha256 |
 
 Reconstruction caveat: log2 of a ratio of medians is not invertible to a *raw* value; the round trip returns the same FC, not the original MFI. The pack's `curation/source_long.csv` keeps the originals.
 
-| licence | none (proposed: `license`, `redistribute` in study metadata) | run card `licence` block | `licences/<key>.toml`; gates `export-public` and `register --public` |
+| licence | none (proposed: `license`, `redistribute` in study metadata) | run card `licence` block | `licences/<key>.toml`; gates `export-public` and `register --public`; the attribution goes on the card and into `DATA_LICENSE.md` |

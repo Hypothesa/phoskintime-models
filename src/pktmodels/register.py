@@ -1,7 +1,7 @@
 """Register a fitted run: check its bundle with the library, write RUN_CARD.json, copy the bundle in, update index.json.
 Only facts are recorded; no result numbers are copied out of the bundle (read them from its tables)."""
 from __future__ import annotations
-import hashlib, io, json, shutil, zipfile
+import hashlib, io, json, re, shutil, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
@@ -12,6 +12,12 @@ from .util import ROOT, sha256_file
 
 
 NOT_MEASURED = "assumed, not measured"
+MEASURED_DRIVE = "measured, read from ChronosPTM; that it is proportional to the kinase activity is assumed"
+# What was done to the source values: open licences such as CC BY ask that changes are indicated
+DATA_CHANGES = ("Each value was divided by the value at the first time (fold change) and times were converted to minutes. "
+                "The conserved protein pool is not data.")
+DATA_LICENCE = "DATA_LICENSE.md"
+LOCAL_PATH = re.compile(rb"(?:/home/|/Users/|/root/|[A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))[^\s\"',:;<>]*")
 # visibility -> folder of registered runs. private/ is gitignored: a bundle embeds its input series.
 PLACES = {"public": "models", "private": "private/models"}
 
@@ -47,6 +53,55 @@ def _read(bundle: Path, name: str) -> bytes | None:
         return z.read(top + name) if top + name in z.namelist() else None
 
 
+def local_paths(bundle: Path) -> list[str]:
+    """Files of the bundle that name a home folder. Its files are hashed, so a path cannot be removed afterwards."""
+    if bundle.suffix != ".zip":
+        return [str(f.relative_to(bundle)) for f in sorted(bundle.rglob("*")) if f.is_file() and LOCAL_PATH.search(f.read_bytes())]
+    with zipfile.ZipFile(bundle) as z:
+        return [n.split("/", 1)[-1] for n in z.namelist() if LOCAL_PATH.search(z.read(n))]
+
+
+def _licence(key: str, root, public: bool) -> dict:
+    """The licence record of a study. Public: it must exist, allow redistribution, and say whom to credit."""
+    try:
+        lic = L.load(key, root)
+    except L.LicenceError:
+        if public:
+            raise
+        return {"license": "unknown", "redistribute_data": False, "numeric_values_ok": False, "doi": None, "attribution": ""}
+    if public and not L.may_publish_bundle(lic):
+        raise L.LicenceError(f"{key}: licence {lic['license']!r} does not allow publishing a bundle "
+                             "(it embeds the input series); register it as private")
+    if public and not (str(lic["attribution"]).strip() and str(lic["doi"]).strip()):
+        raise L.LicenceError(f"{key}: the licence record needs a DOI and an attribution sentence before anything is published")
+    return lic
+
+
+def _require_api(key: str, ref: dict) -> None:
+    """Public runs: only records that this kit read from the ChronosPTM API itself."""
+    if is_emulated(ref):
+        raise ValueError(f"{key}: the records were emulated, not served by ChronosPTM; refusing to register the run as public")
+    if ref.get("source") != SOURCE_REAL or ref.get("via") != "api":
+        raise ValueError(f"{key}: the records were not fetched from the ChronosPTM API (source {ref.get('source')!r}, via "
+                         f"{ref.get('via')!r}); refusing to register the run as public")
+
+
+def _licence_card(lic: dict) -> dict:
+    return {k: lic.get(k) for k in ("doi", "license", "redistribute_data", "numeric_values_ok", "attribution")}
+
+
+def _data_licence_text(run: dict, studies: list[tuple[str, str, dict, dict]]) -> str:
+    """DATA_LICENSE.md of a public run. studies: (role, key, licence record, data_ref)."""
+    out = [f"# Data licence: {run['id']}", "", "The bundle in this folder contains the study data listed here. They are covered by the "
+           "licences below, not by the code licence of this repository."]
+    for role, key, lic, ref in studies:
+        url = L.URLS.get(lic["license"])
+        out += ["", f"## {role}: {key}", "", str(lic["attribution"]).strip(), "", f"- Source: https://doi.org/{lic['doi']}",
+                f"- Licence: {lic['license']}" + (f" ({url})" if url else ""), f"- Changes: {DATA_CHANGES}",
+                f"- Origin of the values: {ref.get('data_origin') or 'not recorded'}"]
+    return "\n".join(out + ["", "The fitted parameters and curves in the bundle are model output, not data of these studies.", ""])
+
+
 def _manifest(bundle: Path) -> dict:
     return json.loads(_read(bundle, "manifest.json"))
 
@@ -63,7 +118,8 @@ def _differing_rows(have: bytes | None, want: str) -> str:
     return "differing rows: " + ", ".join(diff) if diff else "same values at different times"
 
 
-def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, site_rows: pd.DataFrame) -> list[str]:
+def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, site_rows: pd.DataFrame,
+                        drive_data=None) -> list[str]:
     """What shows that bundle, spec and fetched folder do not belong together. A bundle records its run folder name and the
     sha256 of the ms.csv it was fitted to, but no study key: the key is compared between spec and fetched folder."""
     run, out = spec["run"], []
@@ -78,7 +134,7 @@ def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, sit
     if not data_ref.get("times_min"):
         out.append("input series: the fetched folder's times are not recorded")
         return out
-    want = input_table(spec, site_rows, data_ref["times_min"])[0].to_csv(index=False)
+    want = input_table(spec, site_rows, data_ref["times_min"], drive_data)[0].to_csv(index=False)
     sha = hashlib.sha256(want.encode()).hexdigest()
     if entry.get("sha256") != sha:
         out.append(f"input series: ms.csv of the bundle has sha256 {str(entry.get('sha256'))[:12]}, spec + fetched folder give "
@@ -87,7 +143,8 @@ def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, sit
 
 
 def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechanism_path, run_record=None,
-             allow_synthetic=False, visibility="private", root=ROOT) -> Path:
+             allow_synthetic=False, visibility="private", root=ROOT, drive_data=None) -> Path:
+    """drive_data: (site rows, data_ref) of a measured drive, from build.load_drive."""
     from phoskintime.networkmodel import api
     bundle = Path(bundle)
     chk = api.check_bundle(bundle)
@@ -101,18 +158,22 @@ def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechan
     if visibility not in ("private", "public"):
         raise ValueError("visibility must be 'private' or 'public'")
     options = fit_options(spec)
-    if visibility == "public" and is_emulated(data_ref):
-        raise ValueError("the records were emulated, not served by ChronosPTM; refusing to register the run as public")
-    try:
-        lic = L.load(run["study_key"], root)
-    except L.LicenceError:
-        if visibility == "public":
-            raise
-        lic = {"license": "unknown", "redistribute_data": False, "numeric_values_ok": False, "doi": None, "attribution": ""}
-    if visibility == "public" and not L.may_publish_bundle(lic):
-        raise L.LicenceError(f"{run['study_key']}: licence {lic['license']!r} does not allow publishing a bundle "
-                             "(it embeds the input series); register it as private")
-    if wrong := identity_mismatches(bundle, man, spec, data_ref, site_rows):
+    public, drive_key = visibility == "public", spec["prescribed"]["drive"].get("study_key")
+    if (spec["prescribed"]["drive"]["kind"] == "measured") != bool(drive_data):
+        raise ValueError("a measured drive, and only that, needs the fetched drive study")
+    if public:
+        _require_api(run["study_key"], data_ref)
+        if drive_data:
+            _require_api(drive_key, drive_data[1])
+    lic = _licence(run["study_key"], root, public)
+    studies = [("Fitted series", run["study_key"], lic, data_ref)]
+    if drive_data:
+        drive_lic = _licence(drive_key, root, public)
+        studies.append(("Measured drive", drive_key, drive_lic, drive_data[1]))
+    if public and (found := local_paths(bundle)):
+        raise ValueError(f"the bundle names a home folder in {', '.join(found)}; refusing to publish it. Fit again from a "
+                         "neutral folder (docs/LICENSING.md): a bundle cannot be edited")
+    if wrong := identity_mismatches(bundle, man, spec, data_ref, site_rows, drive_data):
         raise MismatchError("bundle, spec and fetched folder do not belong together; nothing registered:\n- " + "\n- ".join(wrong))
     root = Path(root)
     for place in PLACES.values():
@@ -124,16 +185,17 @@ def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechan
     shutil.copy2(spec_path, dst / "run_spec.toml")
     shutil.copy2(mechanism_path, dst / Path(mechanism_path).name)
     card = {
-        "card_version": 2, "study_key": run["study_key"], "run_id": run["id"],
+        "card_version": 3, "study_key": run["study_key"], "run_id": run["id"],
         "registered_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bundle": {"file": bundle.name, "sha256": sha256_file(dst / bundle.name), "bundle_schema": man.get("bundle_schema"),
                    "bundle_id": man.get("bundle_id"),
                    "input_series_sha256": next(i["sha256"] for i in man["inputs"] if i["name"] == "ms.csv"), "model": man.get("model"), "warnings": man.get("warnings", [])},
         "producer": man.get("producer"),
         "visibility": visibility,
-        "licence": {k: lic.get(k) for k in ("doi", "license", "redistribute_data", "numeric_values_ok")},
+        "licence": _licence_card(lic),
+        "data_changes": DATA_CHANGES,
         "data_source": _data_source(data_ref),
-        "drive_assumption": {"statement": NOT_MEASURED, **spec["prescribed"]["drive"]},
+        "drive_assumption": {"statement": MEASURED_DRIVE if drive_data else NOT_MEASURED, **spec["prescribed"]["drive"]},
         "observation_model": options["observation_model"],
         "starting_fraction": {"initial_condition_policy": options["initial_condition_policy"], "statement": NOT_MEASURED},
         "data_ref": data_ref,
@@ -145,6 +207,12 @@ def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechan
         "open_with": {"phoskintime_vis": f"open {bundle.name} in phoskintime-vis (Open bundle)",
                       "phoskintime_app": "phoskintime app --workspace <folder with the unzipped project>"},
     }
+    if drive_data:
+        card["drive_data"] = {"study_key": drive_key, "licence": _licence_card(drive_lic), "data_source": _data_source(drive_data[1]),
+                              "data_ref": drive_data[1]}
+    if public:
+        (dst / DATA_LICENCE).write_text(_data_licence_text(run, studies))
+        card["data_licence"] = {"file": DATA_LICENCE, "sha256": sha256_file(dst / DATA_LICENCE)}
     (dst / "RUN_CARD.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n")
     _write_index(root, visibility)
     return dst / "RUN_CARD.json"
@@ -197,6 +265,15 @@ def verify(root=ROOT) -> list[str]:
         lic = d.get("licence") or {}
         if d.get("visibility") == "public" and not lic.get("redistribute_data"):
             errs.append(f"{c.parent}: marked public but the licence does not allow redistributing the data")
+        if place == "public":
+            drive = d.get("drive_data")
+            if drive and not (drive.get("licence") or {}).get("redistribute_data"):
+                errs.append(f"{c.parent}: the licence of the measured drive does not allow redistributing its data")
+            if any(not (x or {}).get("attribution") for x in (lic, *([drive.get("licence")] if drive else []))):
+                errs.append(f"{c.parent}: public run without an attribution")
+            notice = d.get("data_licence") or {}
+            if not (c.parent / DATA_LICENCE).is_file() or sha256_file(c.parent / DATA_LICENCE) != notice.get("sha256"):
+                errs.append(f"{c.parent}: {DATA_LICENCE} missing or changed")
         if not d.get("licence"):
             errs.append(f"{c.parent}: run card has no licence block")
     for v in PLACES:

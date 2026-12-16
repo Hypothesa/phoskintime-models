@@ -18,9 +18,22 @@ Real records: `pkt-models fetch --pack PACK --api URL --out DIR`. The study is f
 | `[fit] initial_condition_policy` | `data` (default), `model_defaults` | `data` caps the fold change at about 3.3 for one site (GAPS P-1); either start is an assumption |
 | `[prescribed.drive] grid_min` | extra drive times in minutes, e.g. `[0, 5, 10, 30]` | the drive only; data rows stay blank there. A blank *drive* value would silently become 1 (GAPS P-3) |
 
+A drive that was **measured** is data, so it comes from ChronosPTM as a study of its own, with its own key, pack and licence record:
+
+```toml
+[prescribed.drive]
+kind = "measured"
+study_key = "Author2026_Fig2_pKINASE"
+gene = "JAK1"
+site = "Y_1034"
+note = "why this site stands for the kinase activity"
+```
+
+Fetch it like any study and pass its folder: `pkt-models build SPEC FETCHED --drive DRIVE_FETCHED --out DIR`, and the same `--drive` for `register`. Its fold changes are used as they are. The build is refused if the drive has no value at one of the data times, starts at another time, or has a value that is not above 0; nothing is interpolated. Drive times after the last data point are left out. That the site is proportional to the kinase activity stays an assumption, and the run card says so.
+
 **6. Fit** with the library (`api.problem`, `api.run`, `api.make_bundle`) or `phoskintime run`, from a script file with a `__main__` guard and with the `GLIBC_TUNABLES` setting from the README. The fit is the owner's decision (phoskintime hard rule: no full workflows on real data in automated sessions).
 
-**7. Register** (private by default; `--public` needs a licence that allows it, docs/LICENSING.md) (`pkt-models register`). `api.check_bundle` must pass; the bundle's run id, the study key and the input series must match the spec and the fetched folder; synthetic bundles are refused; `--public` also refuses emulated records; the bundle, run spec and mechanism are copied with `RUN_CARD.json` to `private/models/<study>/<run>/` (gitignored, because a bundle embeds its input series) or, with `--public`, to `models/<study>/<run>/`. The card holds the hashes, the data source (real ChronosPTM or emulated), the drive and the starting fraction marked "assumed, not measured", and the observation model. Each place has its own index (`private/models/index.json`, `index.json`). Registered runs are immutable, and a run id cannot be used in both places. `pkt-models verify` re-checks both.
+**7. Register** (private by default; `--public` needs a licence that allows it, docs/LICENSING.md) (`pkt-models register`). `api.check_bundle` must pass; the bundle's run id, the study key and the input series must match the spec and the fetched folder; synthetic bundles are refused; `--public` also refuses emulated records, records from a file, a missing attribution, and a bundle that names a home folder (docs/LICENSING.md), and writes `DATA_LICENSE.md` beside the bundle; the bundle, run spec and mechanism are copied with `RUN_CARD.json` to `private/models/<study>/<run>/` (gitignored, because a bundle embeds its input series) or, with `--public`, to `models/<study>/<run>/`. The card holds the hashes, the data source (real ChronosPTM or emulated), the drive and the starting fraction marked "assumed, not measured", and the observation model. Each place has its own index (`private/models/index.json`, `index.json`). Registered runs are immutable, and a run id cannot be used in both places. `pkt-models verify` re-checks both.
 
 **8. View.** Open the `.pkt.zip` in phoskintime-vis, which re-checks every file's hash and the table schemas first. `api.check_bundle` is not a substitute for opening it. For the explorer, unzip the project and `phoskintime app --workspace <folder>`.
 

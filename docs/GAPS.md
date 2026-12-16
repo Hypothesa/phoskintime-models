@@ -35,9 +35,10 @@ Paths are inside the `phoskintime` package.
 | P-6 | `producer.git_commit` is the HEAD of whatever git repository contains the installed package. Installed in this repo's `.venv`, it is this repo's commit. | The commit in a bundle is not phoskintime's. | Rely on `producer.phoskintime_version` and `code_fingerprint`. |
 | P-7 | The fit engine can fail to import: `cannot allocate memory in static TLS block`. | The fit stops at once. | Set `GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000` for fits (README). |
 | P-8 | Worker processes re-import the calling script. | A script piped through stdin fails, and `validate_inputs` then returns `ok = False` with a misleading message. | Use a script file with a `__main__` guard. |
+| P-9 | A bundle records absolute paths: project, config, run folder, installed package. | Publishing it shows the folder names of the computer, usually with the user name. | `register --public` refuses a bundle that names a home folder; make public runs in a neutral folder (LICENSING). |
 
 Proposals for phoskintime: a config key for the starting fraction (P-1), a separate drive grid (P-2), an error for a missing
-drive value (P-3), no git commit recorded when the package is not in its own checkout (P-6).
+drive value (P-3), no git commit recorded when the package is not in its own checkout (P-6), paths relative to the project in a bundle (P-9).
 
 ## phoskintime-vis 0.4.0
 

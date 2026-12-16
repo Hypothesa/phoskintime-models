@@ -2,6 +2,8 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
+- `register --public` needs an attribution, records read from the API and a bundle without home-folder paths, and writes `DATA_LICENSE.md`. Run card version 3.
+- A measured drive can be used: `[prescribed.drive] kind = "measured"`, fetched as its own study and passed with `--drive`.
 - Docs: design and checklist for taking an open-licence study to public registration; README ecosystem section.
 - `fetch --api` uses ChronosPTM's exact lookup `/api/v1/studies?key=` and compares licence, DOI, source, baseline time and units with the pack.
 - `fetch --api` finds the study by its key and refuses one that does not match the pack; `--study-id` is removed.

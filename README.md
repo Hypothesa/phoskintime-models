@@ -43,7 +43,7 @@ Study data stay under their publishers' licences; the code licence of a reposito
 
 | path | content |
 |---|---|
-| `models/<study>/<run>/` | public registered runs: bundle, `RUN_CARD.json`, run spec, mechanism (immutable) |
+| `models/<study>/<run>/` | public registered runs: bundle, `RUN_CARD.json`, `DATA_LICENSE.md`, run spec, mechanism (immutable) |
 | `private/` | never in git: see below |
 | `runs/` | run specs (`<id>.toml`) |
 | `licences/` | per-study licence records |

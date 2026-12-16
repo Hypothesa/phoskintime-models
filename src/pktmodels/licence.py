@@ -11,6 +11,8 @@ from pathlib import Path
 from .util import ROOT
 
 OPEN = {"CC0", "CC-BY-4.0", "CC-BY-NC-4.0", "public-domain"}
+URLS = {"CC0": "https://creativecommons.org/publicdomain/zero/1.0/", "CC-BY-4.0": "https://creativecommons.org/licenses/by/4.0/",
+        "CC-BY-NC-4.0": "https://creativecommons.org/licenses/by-nc/4.0/"}
 REQUIRED = ("doi", "license", "redistribute_data", "numeric_values_ok", "attribution")
 
 

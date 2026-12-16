@@ -12,13 +12,13 @@ Still open, with the effect on this kit:
 | kit rule | caused by |
 |---|---|
 | refuse imputed rows | C-10 (interpolation cannot be turned off) |
-| baseline time carried in the pack metadata | C-09 (baseline column dropped and not stored) |
+| baseline time taken from the pack metadata and checked against ChronosPTM's | C-09 (baseline column dropped) |
 | hours only | C-11 |
-| provenance and licence in `metadata.json` (ignored by ingest today) | C-12 |
+| provenance and licence compared with the pack's `metadata.json` before any record is read | C-12: stored since `b640970`, returned since `3e218a9`; studies ingested without them are refused |
 | non-PTM series stay out of chronosptm | C-13 |
-| find the study by the key at the start of its name (`<KEY>` or `<KEY>: …`), then compare name, disease, condition, proteins, sites and times | `/api/v1/search` matches substrings of the name and returns neither `author_year` nor the stored metadata (DOI); `/api/v1/visualize` returns no study name |
+| compare the study's metadata, then the proteins, sites and times of its records | `/api/v1/visualize` takes a numeric id and returns no study name; the study itself is found by key (`/api/v1/studies?key=`, since `3e218a9`) |
 
-Run by this kit so far: the fetch against a fake local server (`tests/test_fetch_api.py`), and the real ETL, `/search` and
+Run by this kit so far: the fetch against a fake local server (`tests/test_fetch_api.py`), and the real ETL, `/studies` and
 `/visualize` on SQLite with invented data (`tests/test_chronos_live.py`). Not run by this kit: a real ingest, PostgreSQL, docker, the frontend.
 
 ## phoskintime 0.7.0

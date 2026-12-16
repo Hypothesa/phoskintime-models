@@ -27,14 +27,14 @@ def test_pack_to_api_to_ms(tmp_path, monkeypatch):
     etl = importlib.util.module_from_spec(spec); spec.loader.exec_module(etl)
     with SessionLocal() as s:
         st = bm.Study(name=meta["study_name"], author_year="Synthetic2026_demo", disease_doid=meta["disease_doid"], condition=meta["condition"])
+        st.study_metadata = json.dumps({k: meta[k] for k in ("license", "doi", "source", "baseline_time", "units")})
         s.add(bm.Study(name="Synthetic2026_demo_second: Invented series", author_year="Synthetic2026_demo_second", disease_doid="Unknown",
-                       condition="Invented series"))      # the real /search also returns this one for our key
+                       condition="Invented series"))      # a longer key: the exact lookup must not return it
         s.add(st); s.commit(); s.refresh(st); sid = st.id
         etl.ETLProcessor(meta["column_mapping"], "hours").process_file(str(p / "data.csv"), sid, meta["disease_doid"], meta["condition"], session=s)
     from fastapi.testclient import TestClient
     client = TestClient(importlib.import_module("backend.main").app)
     monkeypatch.setattr(chronos, "_get", lambda api, path, query, timeout: client.get(f"/api/v1/{path}", params=query).json())
-    assert len(chronos._get("", "search", {"category": "study", "q": "Synthetic2026_demo"}, None)) == 2
     recs, study = chronos.fetch_study("", p)
     assert study["id"] == sid
     assert len(recs) == 4 and all(r["time_unit"] == "hours" and not r["is_imputed"] for r in recs)

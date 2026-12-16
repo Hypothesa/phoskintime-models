@@ -55,25 +55,26 @@ def has_key(name, key: str) -> bool:
     return name == key or str(name).startswith(f"{key}:")
 
 
+STUDY_FIELDS = ("disease_doid", "condition")                                   # columns of the study
+METADATA_FIELDS = ("license", "doi", "source", "baseline_time", "units")       # its stored metadata; all must be there
+
+
 def find_study(api_url: str, meta: dict, timeout=30) -> dict:
     """The one study of ChronosPTM that the pack metadata describes, looked up by study key; StudyMismatch otherwise.
 
-    /search matches substrings ("_" is a wildcard), so a key also finds every longer key that starts with it; `has_key`
-    drops those. /search returns name, disease_doid and condition, not the key column or the DOI (docs/GAPS.md), so the
-    key is read from the name."""
+    /studies?key= returns the studies with exactly this key. The reply is checked all the same: one entry, the key in its
+    name, and name, disease, condition, licence, DOI, source, baseline time and units equal to the pack's."""
     key = meta["author_year"]
     if not has_key(meta["study_name"], key):
         raise StudyMismatch(f"the pack's study_name {meta['study_name']!r} does not start with its study key {key!r}")
-    hits = _get(api_url, "search", {"category": "study", "q": key}, timeout)
-    same = [h for h in hits if has_key(h.get("name"), key)]
-    if len(same) != 1:
-        raise StudyMismatch(f"{len(same)} studies with study key {key!r}; /search returned "
-                            f"{sorted(str(h.get('name')) for h in hits)}")
-    study = same[0]
-    wrong = [f"{k}: ChronosPTM has {study.get(k)!r}, the pack {meta[k]!r}" for k in ("disease_doid", "condition")
-             if study.get(k) != meta[k]]
-    if study["name"] not in (key, meta["study_name"]):
-        wrong.insert(0, f"name: ChronosPTM has {study['name']!r}, the pack {meta['study_name']!r}")
+    hits = _get(api_url, "studies", {"key": key}, timeout)
+    names = [h.get("name") for h in hits]
+    if len(hits) != 1 or not has_key(names[0], key):
+        raise StudyMismatch(f"expected one study with key {key!r}, ChronosPTM returned {len(hits)}: {names}")
+    study, stored = hits[0], hits[0].get("metadata") or {}
+    have = {"name": study["name"], **{k: study.get(k) for k in STUDY_FIELDS}, **{k: stored.get(k) for k in METADATA_FIELDS}}
+    want = {"name": key if study["name"] == key else meta["study_name"], **{k: meta.get(k) for k in STUDY_FIELDS + METADATA_FIELDS}}
+    wrong = [f"{k}: ChronosPTM has {have[k]!r}, the pack {want[k]!r}" for k in want if have[k] is None or have[k] != want[k]]
     if wrong:
         raise StudyMismatch(f"study {key!r} differs from the pack: " + "; ".join(wrong))
     return study

@@ -23,6 +23,20 @@ def fit_options(spec: dict) -> dict:
     return {"observation_model": obs, "prior_file": PRIORS[obs], "initial_condition_policy": ic}
 
 
+def drive_series(d: dict, times_min) -> tuple[np.ndarray, np.ndarray]:
+    """(times, values) of the prescribed drive: the measured times plus the optional `grid_min` (exp_decay)."""
+    t = np.asarray(times_min, float)
+    if d["kind"] != "exp_decay":
+        raise ValueError(f"drive kind {d['kind']!r} not implemented")
+    k, extra = float(d["k_per_min"]), np.asarray(d.get("grid_min", []), float)
+    if not (np.isfinite(k) and k > 0):
+        raise ValueError(f"[prescribed.drive] k_per_min must be > 0, got {k}")
+    if not np.all((extra >= t[0]) & (extra <= t[-1])):      # also refuses nan
+        raise ValueError(f"[prescribed.drive] grid_min must lie within the measured times {t[0]:g} to {t[-1]:g} min, got {extra.tolist()}")
+    grid = np.union1d(t, extra)
+    return grid, np.exp(-k * (grid - t[0]))
+
+
 def load_run(path) -> dict:
     with open(path, "rb") as fh:
         return tomllib.load(fh)
@@ -32,20 +46,19 @@ def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT
     from phoskintime.config_loader import shipped_file
     from phoskintime.networkmodel import api
     from phoskintime.networkmodel.example import config_text
-    run = spec["run"]; options = fit_options(spec)
+    run = spec["run"]; options = fit_options(spec); pres = spec["prescribed"]
+    grid, drive = drive_series(pres["drive"], times_min)
     out = Path(out); data = out / "data"; data.mkdir(parents=True, exist_ok=True)
-    n = len(times_min); cols = [f"x{i + 1}" for i in range(n)]
-    t = np.asarray(times_min, float)
-    pres = spec["prescribed"]
+    # The library reads every ms.csv column on the protein time grid, which is also the drive's. At added drive times the
+    # data rows stay blank (dropped by the library); the drive row must have none (it would be read as 1).
+    t = np.asarray(times_min, float); cols = [f"x{i + 1}" for i in range(len(grid))]
+    at = {f"x{i + 1}": cols[int(np.flatnonzero(grid == v)[0])] for i, v in enumerate(t)}
     rows = []
     if pres["protein_pool"] == "conserved":
-        rows.append({"GeneID": run["gene"], "Psite": "", **dict(zip(cols, np.ones(n)))})
-    d = pres["drive"]
-    if d["kind"] == "exp_decay":
-        rows.append({"GeneID": run["kinase"], "Psite": "", **dict(zip(cols, np.exp(-float(d["k_per_min"]) * (t - t[0]))))})
-    else:
-        raise ValueError(f"drive kind {d['kind']!r} not implemented")
-    pd.concat([pd.DataFrame(rows), site_rows], ignore_index=True).to_csv(data / "ms.csv", index=False)
+        rows.append({"GeneID": run["gene"], "Psite": "", **dict(zip(cols, np.where(np.isin(grid, t), 1.0, np.nan)))})
+    rows.append({"GeneID": run["kinase"], "Psite": "", **dict(zip(cols, drive))})
+    sites = site_rows.rename(columns=at).reindex(columns=["GeneID", "Psite", *cols])
+    pd.concat([pd.DataFrame(rows), sites], ignore_index=True).to_csv(data / "ms.csv", index=False)
     pd.DataFrame({"GeneID": [run["gene"]], "Psite": [site_rows.Psite.iloc[0]],
                   "Kinase": ["{%s}" % run["kinase"]]}).to_csv(data / "kinase_net.csv", index=False)
     (data / "tf_net.csv").write_text("Source,Target\n")
@@ -57,8 +70,8 @@ def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT
         "rna": "", "kinopt": "", "tfopt": "", "mechanism": str(out / mech.name), "output_dir": str(out / "results"),
         "lambda_protein": 0.0, "lambda_rna": 0.0, "lambda_phospho": 1.0, **options,
         "seed": int(spec.get("fit", {}).get("seed", 42)), "n_starts": int(spec.get("fit", {}).get("n_starts", 4))})
-    for key in ("protein", "phospho_protein"):
-        text = re.sub(rf"(?m)^{key}\s*=.*$", f"{key} = {list(map(float, t))}", text, count=1)
+    for key, times in (("protein", grid), ("phospho_protein", t)):
+        text = re.sub(rf"(?m)^{key}\s*=.*$", f"{key} = {list(map(float, times))}", text, count=1)
     (out / "config.toml").write_text(text)
     shutil.copy(shipped_file(options["prior_file"]), out / options["prior_file"])
     shutil.rmtree(tmp)

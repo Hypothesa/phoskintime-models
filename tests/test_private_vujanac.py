@@ -8,7 +8,7 @@ pytestmark = pytest.mark.skipif(not CSV.is_file(), reason="private/ data not pre
 
 
 def test_vujanac_series_packs_and_roundtrips(tmp_path):
-    p = pack.pack(CSV, tmp_path, "Vujanac2026_F1Dr_Treg_aIL2", "Fig. 1", "D-right", "IL-2 pulse Tregs", uniprot="P42229",
+    p = pack.pack(CSV, tmp_path, "Vujanac2026_F1Dr_Treg_IL2pulse", "Fig. 1", "D-right", "IL-2 pulse Tregs", uniprot="P42229",
                   gene="STAT5A", ptm="pY694", doi="10.1126/scisignal.aeb3869", license_id="AAAS-exclusive")
     meta = json.loads((p / "metadata.json").read_text())
     assert meta["license"] == "AAAS-exclusive" and meta["redistribute"] is False

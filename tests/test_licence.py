@@ -11,7 +11,7 @@ def test_missing_licence_record_refuses(tmp_path):
 
 
 def test_restricted_study_refuses_public_export_until_owner_decides():
-    rec = licence.load("Vujanac2026_F1Dr_Treg_aIL2")
+    rec = licence.load("Vujanac2026_F1Dr_Treg_IL2pulse")
     assert rec["license"] == "AAAS-exclusive" and not licence.may_publish_values(rec) and not licence.may_publish_bundle(rec)
 
 

@@ -1,8 +1,8 @@
-# One fitted-model definition. Measured data come from ChronosPTM (study pack Vujanac2026_F1Dr_Treg_aIL2); only what
+# One fitted-model definition. Measured data come from ChronosPTM (study pack Vujanac2026_F1Dr_Treg_IL2pulse); only what
 # nobody measured is declared under [prescribed].
 [run]
 id = "treg_il2_pulse_v1"
-study_key = "Vujanac2026_F1Dr_Treg_aIL2"      # = ChronosPTM author_year
+study_key = "Vujanac2026_F1Dr_Treg_IL2pulse"      # = ChronosPTM author_year
 gene = "STAT5A"
 kinase = "IL2R"
 

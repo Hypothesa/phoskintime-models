@@ -15,3 +15,7 @@ fetched/
 *.pem
 .DS_Store
 .pytest_cache/
+
+# Built documentation site
+site/
+.cache/

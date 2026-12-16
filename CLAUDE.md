@@ -1,6 +1,6 @@
 # CLAUDE.md: phoskintime ecosystem
 
-Repos: **phoskintime** (library) and **phoskintime-vis** (viewer) are published and working: read-only for you. **chronosptm** (private) is the only data store. **phoskintime-models** holds only fitted models. There is no phoskintime-data.
+Repos: **phoskintime** (library) and **phoskintime-vis** (viewer) are published and working: read-only for you. **chronosptm** is the only data store. **phoskintime-models** holds only fitted models. There is no phoskintime-data.
 
 ## Hard rules
 1. Never push, open PRs, tag, deploy, or change phoskintime, phoskintime-vis or chronosptm. Propose changes as text (`docs/GAPS.md`). Repo edits happen after the owner confirms.

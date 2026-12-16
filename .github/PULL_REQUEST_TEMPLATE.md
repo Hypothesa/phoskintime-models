@@ -5,7 +5,9 @@
 <!-- commands you ran and what they showed; "tests pass" alone is not a check of a scientific result -->
 
 ## Checklist
-- [ ] Tests added or updated, run locally
-- [ ] Docs / changelog updated
-- [ ] Data or numbers have a source (DOI, figure/table, units)
+- [ ] Tests pass locally (`uv run pytest -q`), and behaviour changes have a test
+- [ ] No private, real or paper-derived data: no values, tables, figures or rounded readings, in files or in this text
+- [ ] Examples use invented numbers only, labelled as invented
+- [ ] Licence flags in `licences/` are untouched
+- [ ] Docs and changelog updated
 - [ ] No secrets, tokens or personal data

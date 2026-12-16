@@ -1,5 +1,8 @@
 blank_issues_enabled: false
 contact_links:
+  - name: Question about study data or licences
+    url: https://github.com/bibymaths/phoskintime-models/discussions
+    about: Ask in Discussions. Do not post values, figures or files from a paper.
   - name: Question or idea
     url: https://github.com/bibymaths/phoskintime-models/discussions
     about: Ask in Discussions rather than opening an issue

@@ -1,13 +1,37 @@
-# phoskintime-models
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/wordmark-dark.svg">
+    <img alt="PhosKinTime Models" src="docs/assets/brand/wordmark-light.svg" width="620">
+  </picture>
+</p>
 
+[![ci](https://github.com/bibymaths/phoskintime-models/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bibymaths/phoskintime-models/actions/workflows/ci.yml)
+[![licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-1f2a44)](https://github.com/bibymaths/phoskintime-models/blob/main/LICENSE)
+
+<!-- --8<-- [start:body] -->
 Fitted [PhosKinTime](https://github.com/bibymaths/phoskintime) models, and nothing else. Each model is a run bundle
-(`.pkt.zip`, viewable in [phoskintime-vis](https://github.com/BioVisForge/phoskintime-vis) and the phoskintime
-explorer) with a run card tying it to the data it was fitted to, the run spec and the mechanism file.
+(`.pkt.zip`) with a run card that ties it to the data it was fitted to, the run spec, the mechanism file and the licence.
 
-- **Data** are not stored here. They live in ChronosPTM; a run card records a hash of the records used.
-- **Fitting** is done by the `phoskintime` library (Python 3.14), by the owner, not by the tooling here.
-- **Licences**: every study has `licences/<study>.toml`. A bundle embeds its input series, so it is published only
-  where that file allows it. See [docs/LICENSING.md](docs/LICENSING.md) (not legal advice).
+**Status: functional, but untested on a real registered model.**
+
+- *Tested automatically, with invented data:* packing, the emulated ChronosPTM processing, building a project, the checks that
+  refuse bad input, registration with stand-in bundles, and fetching from a fake local server.
+- *Tried by hand, with invented data:* opening a bundle in the viewer and the app.
+- *Not tested:* records from a real ChronosPTM, and registering a real model. **No model is published here yet.** Passing tests say
+  nothing about whether a model is right.
+
+**Data statement.** This repository redistributes no study data; curated data stay under their publishers' licences. A bundle
+contains its input series, so one is published only where `licences/<study>.toml` allows it. See
+[licensing](https://github.com/bibymaths/phoskintime-models/blob/main/docs/LICENSING.md) (not legal advice).
+
+## Related projects
+
+| repository | what it is |
+|---|---|
+| [phoskintime](https://github.com/bibymaths/phoskintime) | the modelling library: builds, fits and bundles |
+| [phoskintime-vis](https://github.com/BioVisForge/phoskintime-vis) | offline viewer for run bundles |
+| [chronosptm](https://github.com/bibymaths/chronosptm) | the data service: curated PTM time series |
+| [phoskintime-models](https://github.com/bibymaths/phoskintime-models) | this repository |
 
 ## Layout
 
@@ -18,7 +42,8 @@ explorer) with a run card tying it to the data it was fitted to, the run spec an
 | `runs/` | run specs (`<id>.toml`) |
 | `licences/` | per-study licence records |
 | `src/pktmodels/` | `pkt-models` CLI: pack, fetch, build, register, export-public, verify |
-| `docs/` | flow, contracts, licensing, worked example |
+| `docs/` | flow, contracts, licensing, gaps, worked example, viewing a run |
+| `tools/` | brand generator, public-safety check |
 | `CLAUDE.md`, `.claude/` | rules and skills for working with Claude Code |
 
 ## Use
@@ -34,6 +59,9 @@ If a fit stops with `cannot allocate memory in static TLS block`, start it with 
 ```bash
 GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000 uv run python my_fit_script.py
 ```
+
+Start with [the flow](https://github.com/bibymaths/phoskintime-models/blob/main/docs/FLOW.md). Fits are run by the owner, not by the
+tooling here.
 
 ## What stays in `private/`
 
@@ -54,4 +82,10 @@ GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000 uv run python my_fit_scrip
 `pkt-models fetch --emulate` imitates ChronosPTM's processing on a pack; `fetch --api URL --study-id N` reads what ChronosPTM
 serves. `data_ref.json` and the run card say which one was used, and `register --public` refuses emulated records.
 
-Start with [docs/FLOW.md](docs/FLOW.md).
+## Contributing, security, citation
+
+Read [CONTRIBUTING](https://github.com/bibymaths/phoskintime-models/blob/main/CONTRIBUTING.md) before opening a pull request: no real
+or paper-derived data, ever. Report vulnerabilities privately as described in
+[SECURITY](https://github.com/bibymaths/phoskintime-models/blob/main/SECURITY.md). To cite the software, use
+[CITATION.cff](https://github.com/bibymaths/phoskintime-models/blob/main/CITATION.cff).
+<!-- --8<-- [end:body] -->

@@ -13,6 +13,9 @@ dependencies = ["phoskintime>=0.7,<0.8", "pandas"]
 [project.optional-dependencies]
 dev = ["pytest"]
 
+[dependency-groups]
+docs = ["zensical==0.1.6"]      # documentation site only; not needed to use the kit
+
 [project.scripts]
 pkt-models = "pktmodels.cli:main"
 

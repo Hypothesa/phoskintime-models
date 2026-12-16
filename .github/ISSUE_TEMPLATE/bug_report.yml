@@ -2,6 +2,9 @@ name: Bug report
 description: Something does not work as documented
 labels: ["bug"]
 body:
+  - type: markdown
+    attributes:
+      value: "This is public. Use invented numbers; never paste values, tables or figures from a paper, or private data."
   - type: textarea
     id: what
     attributes:

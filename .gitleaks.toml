@@ -1,0 +1,8 @@
+# gitleaks: the default rules, minus one false positive
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Study keys such as study_key = \"Author2026_Fig_series\" look like API keys to the generic rule"
+regexTarget = "line"
+regexes = ['''(study_key|KEY|OLD, NEW) = "[A-Z][a-z]+20[0-9]{2}_[A-Za-z0-9_]+"''']

@@ -1,11 +1,11 @@
 cff-version: 1.2.0
 message: "If you use this software, please cite it as below."
+type: software
 title: "phoskintime-models"
-abstract: "Fitted PhosKinTime models, each tied to the ChronosPTM data it was fitted to (bundles, run cards, licences)"
+abstract: "Tools that tie a fitted PhosKinTime model to its data, run spec and licence. This citation is for the software, not for any study data."
 authors:
-  - name: "Abhinav Mishra"
+  - family-names: "Mishra"
+    given-names: "Abhinav"
 repository-code: "https://github.com/bibymaths/phoskintime-models"
 license: BSD-3-Clause
-# version: 0.1.0
-# date-released: YYYY-MM-DD
-# doi: 10.5281/zenodo.XXXXXXX   # after the first Zenodo release
+version: 0.1.0

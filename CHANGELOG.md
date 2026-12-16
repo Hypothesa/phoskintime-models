@@ -2,6 +2,9 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
+- Public-repository hardening: public-safety check, pre-commit hooks, CodeQL, dependency review, rulesets, community files.
+- Documentation site and brand marks.
+- `pack` refuses repeated times.
 - Private runs are registered under `private/models/`, public ones under `models/`; `verify` covers both.
 - Run card (version 2): data source, assumed drive, observation model, starting-fraction policy.
 - Run spec: `observation_model`, `initial_condition_policy`, `grid_min`.

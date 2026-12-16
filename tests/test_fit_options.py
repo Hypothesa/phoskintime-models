@@ -1,0 +1,66 @@
+"""Optional [fit] keys of the run spec: observation_model (with its priors file) and initial_condition_policy."""
+import copy, tomllib
+import pandas as pd, pytest
+from pktmodels import build
+from pktmodels.util import ROOT
+
+SPEC = ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"
+TIMES = [0.0, 15.0, 60.0, 120.0, 180.0]
+SITES = pd.DataFrame([{"GeneID": "STAT5A", "Psite": "Y_694", "x1": 1.0, "x2": 5.0, "x3": 4.0, "x4": 3.0, "x5": 2.0}])  # invented
+
+
+def _build(tmp_path, monkeypatch, name, **fit):
+    """Build in its own folder under the same relative path, so that outputs can be compared byte by byte."""
+    spec = copy.deepcopy(build.load_run(SPEC))
+    for k in ("observation_model", "initial_condition_policy"):
+        spec["fit"].pop(k, None)
+    spec["fit"].update(fit)
+    cwd = tmp_path / name; cwd.mkdir(); monkeypatch.chdir(cwd)
+    build.build_project(spec, SITES, TIMES, "proj")
+    return cwd / "proj"
+
+
+def _files(p):
+    return {str(f.relative_to(p)): f.read_bytes() for f in p.rglob("*") if f.is_file()}
+
+
+def _net(p):
+    return tomllib.loads((p / "config.toml").read_text())["networkmodel"]
+
+
+def test_missing_keys_equal_the_explicit_defaults_byte_for_byte(tmp_path, monkeypatch):
+    plain = _build(tmp_path, monkeypatch, "plain")
+    explicit = _build(tmp_path, monkeypatch, "explicit", observation_model="linear_fc_mse", initial_condition_policy="data")
+    assert _files(plain) == _files(explicit)
+    assert sorted(_files(plain)) == ["config.toml", "data/kinase_net.csv", "data/ms.csv", "data/tf_net.csv",
+                                     "priors_lognormal.toml", "stat5_pulse.toml"]
+    net = _net(plain)
+    assert (net["observation_model"], net["prior_file"], net["initial_condition_policy"]) == \
+        ("linear_fc_mse", "priors_lognormal.toml", "data")
+
+
+def test_model_defaults_changes_only_the_policy_line(tmp_path, monkeypatch):
+    plain = _build(tmp_path, monkeypatch, "plain")
+    p = _build(tmp_path, monkeypatch, "md", initial_condition_policy="model_defaults")
+    a, b = ((x / "config.toml").read_text().splitlines() for x in (plain, p))
+    assert [(x, y) for x, y in zip(a, b, strict=True) if x != y] == \
+        [('initial_condition_policy = "data"', 'initial_condition_policy = "model_defaults"')]
+
+
+def test_log_option_writes_the_likelihood_priors_and_passes_validation(tmp_path, monkeypatch):
+    from phoskintime.networkmodel import api
+    p = _build(tmp_path, monkeypatch, "log", observation_model="log_fc_gaussian")
+    net = _net(p)
+    assert (net["observation_model"], net["prior_file"]) == ("log_fc_gaussian", "priors_likelihood.toml")
+    priors = tomllib.loads((p / "priors_likelihood.toml").read_text())
+    assert priors["global"]["mode"] == "likelihood" and not (p / "priors_lognormal.toml").exists()
+    rep = api.validate_inputs(p / "config.toml")
+    assert rep.ok is True, rep.errors
+
+
+@pytest.mark.parametrize("key, bad", [("observation_model", "log"), ("observation_model", ""),
+                                      ("initial_condition_policy", "steady_state_all"), ("initial_condition_policy", 0.01)])
+def test_other_values_raise_a_clear_error_and_write_nothing(tmp_path, monkeypatch, key, bad):
+    with pytest.raises(ValueError, match=rf"\[fit\] {key} must be one of"):
+        _build(tmp_path, monkeypatch, "bad", **{key: bad})
+    assert not (tmp_path / "bad" / "proj").exists()

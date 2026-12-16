@@ -17,7 +17,7 @@ def main(argv=None):
     f.add_argument("--out", required=True); f.add_argument("--allow-imputed", action="store_true")
     f.add_argument("--emulate", action="store_true", help="offline: run the documented ETL steps on the pack instead of calling the API")
     b = sub.add_parser("build", help="run spec + fetched data -> PhosKinTime project"); b.add_argument("spec"); b.add_argument("fetched"); b.add_argument("--out", required=True)
-    g = sub.add_parser("register", help="fitted bundle -> models/<study>/<run>/ with RUN_CARD.json")
+    g = sub.add_parser("register", help="fitted bundle -> private/models/<study>/<run>/ (or models/ with --public) with RUN_CARD.json")
     g.add_argument("spec"); g.add_argument("bundle"); g.add_argument("fetched"); g.add_argument("--allow-synthetic", action="store_true"); g.add_argument("--public", action="store_true", help="mark the run public: needs a licence that allows redistributing the data")
     e = sub.add_parser("export-public", help="numeric-only CSV + DATA_LICENSE.md, gated by licences/<key>.toml"); e.add_argument("long_csv"); e.add_argument("study_key"); e.add_argument("--out", required=True)
     sub.add_parser("index"); sub.add_parser("verify")

@@ -1,0 +1,23 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "phoskintime-models"
+version = "0.1.0"
+description = "Fitted PhosKinTime models, each tied to the chronosptm data it was fitted to: registry, run cards, bundles."
+readme = "README.md"
+requires-python = "==3.14.*"        # phoskintime 0.7.x requires exactly 3.14
+dependencies = ["phoskintime>=0.7,<0.8", "pandas"]
+
+[project.optional-dependencies]
+dev = ["pytest"]
+
+[project.scripts]
+pkt-models = "pktmodels.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/pktmodels"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

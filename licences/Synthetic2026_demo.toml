@@ -1,0 +1,6 @@
+# Invented numbers for tests. Not a real study.
+doi = "10.0000/synthetic"
+license = "CC0"
+redistribute_data = true
+numeric_values_ok = true
+attribution = "Synthetic data invented for tests; no source article."

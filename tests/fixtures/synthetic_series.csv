@@ -1,0 +1,6 @@
+record_id,source_doi,source_figure,source_panel,series_label,readout,units,time_h,value,error,error_type,digitization_uncertainty_abs,data_origin,time_zero_labelled_in_figure,stimulation_protocol,panel_notes
+1,synthetic,Fig. 1,D-right,Invented series,pSTAT5 (MFI),MFI (a.u.),0,100,,,,synthetic,yes,INVENTED PROTOCOL TEXT,INVENTED NOTE
+2,synthetic,Fig. 1,D-right,Invented series,pSTAT5 (MFI),MFI (a.u.),0.25,900,,,,synthetic,yes,INVENTED PROTOCOL TEXT,INVENTED NOTE
+3,synthetic,Fig. 1,D-right,Invented series,pSTAT5 (MFI),MFI (a.u.),1,700,,,,synthetic,yes,INVENTED PROTOCOL TEXT,INVENTED NOTE
+4,synthetic,Fig. 1,D-right,Invented series,pSTAT5 (MFI),MFI (a.u.),2,500,,,,synthetic,yes,INVENTED PROTOCOL TEXT,INVENTED NOTE
+5,synthetic,Fig. 1,D-right,Invented series,pSTAT5 (MFI),MFI (a.u.),3,400,,,,synthetic,yes,INVENTED PROTOCOL TEXT,INVENTED NOTE

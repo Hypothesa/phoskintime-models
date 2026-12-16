@@ -1,0 +1,8 @@
+---
+name: register-model
+description: Register a fitted run bundle into models/ with a run card. Use after the owner has produced a real .pkt.zip.
+---
+1. Confirm the bundle is real: ask where it came from; never register one you built or one that `check_bundle` or the synthetic warning flags.
+2. `pkt-models register runs/<id>.toml BUNDLE.pkt.zip fetched/` (private by default; add `--public` only when `licences/<key>.toml` has `redistribute_data=true`). It runs `api.check_bundle`, refuses synthetic bundles and an existing run id, copies bundle + spec + mechanism, and writes `RUN_CARD.json` and `index.json`.
+3. `pkt-models verify` must print OK. Report the bundle schema, producer commit and any warnings from the card; do not copy fit numbers into prose.
+4. Tell the owner how to view: open the zip in phoskintime-vis; for the explorer unzip and `phoskintime app --workspace`. State if you did not test that.

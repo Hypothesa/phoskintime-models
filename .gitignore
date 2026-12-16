@@ -1,0 +1,16 @@
+__pycache__/
+*.egg-info/
+work/
+.venv/
+# Real study data: never commit. Papers, supplements and digitized files stay local; publish only through
+# `pkt-models export-public`, gated by licences/<study>.toml.
+private/
+*.pdf
+*.xlsx
+
+.env
+.env.*
+*.key
+*.pem
+.DS_Store
+.pytest_cache/

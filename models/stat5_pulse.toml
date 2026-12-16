@@ -1,0 +1,36 @@
+# PhosKinTime mechanism file (format phoskintime-mechanism/1): STAT5 cytokine pulse, distributive layout.
+#
+# One protein (STAT5) with one site form X (pY694). The site inflow S = W*(c_k*K) is the receptor-JAK activity;
+# K(t) is the drive series of the kinase node (IL2R), c_k its fitted gain. STAT5 is conserved over the pulse, so there
+# is no transcription, translation or protein decay (the shared network part still builds R, which stays unused).
+format = "phoskintime-mechanism/1"
+
+[mechanism]
+name = "stat5_pulse"
+family = "distributive"
+doc = "STAT5 -> pY694 driven by receptor-JAK activity; dephosphorylation; no synthesis or decay"
+
+[ptm]
+name = "phosphorylation"
+modification = "phosphorylation"
+demodification = "dephosphorylation"
+
+[[reactions]]
+kind = "phosphorylation"
+per = "site"
+reactants = ["P"]
+products = ["X"]
+modifiers = "site_kinases"
+rate = "{S} * {P}"
+reversible_if_signed_drive = true
+sbo = "SBO:0000216"
+go = "GO:0006468"
+
+[[reactions]]
+kind = "dephosphorylation"
+per = "site"
+reactants = ["X"]
+products = ["P"]
+rate = "{E} * {X}"
+sbo = "SBO:0000330"
+go = "GO:0006470"

@@ -1,0 +1,6 @@
+{
+  "permissions": {
+    "allow": ["Bash(pytest:*)", "Bash(pkt-models:*)", "Read", "Glob", "Grep"],
+    "deny": ["Bash(git push:*)", "Bash(gh pr create:*)", "Bash(gh release:*)", "Bash(rm -rf:*)"]
+  }
+}

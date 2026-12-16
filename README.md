@@ -12,26 +12,32 @@
 Fitted [PhosKinTime](https://github.com/bibymaths/phoskintime) models, and nothing else. Each model is a run bundle
 (`.pkt.zip`) with a run card that ties it to the data it was fitted to, the run spec, the mechanism file and the licence.
 
-**Status: functional, but untested on a real registered model.**
+**Status: functional, and tried on one real study.**
 
 - *Tested automatically, with invented data:* packing, the emulated ChronosPTM processing, building a project, the checks that
   refuse bad input, registration with stand-in bundles, and fetching from a fake local server.
 - *Tried by hand, with invented data:* opening a bundle in the viewer and the app.
-- *Not tested:* records from a real ChronosPTM, and registering a real model. **No model is published here yet.** Passing tests say
-  nothing about whether a model is right.
+- *Run once by the owner on a real study:* fetching from a running ChronosPTM, fitting, and private registration.
+- **No model is published here yet**, and nothing has been registered publicly. Passing tests and a finished run say nothing about
+  whether a model is right.
 
 **Data statement.** This repository redistributes no study data; curated data stay under their publishers' licences. A bundle
 contains its input series, so one is published only where `licences/<study>.toml` allows it. See
 [licensing](https://github.com/bibymaths/phoskintime-models/blob/main/docs/LICENSING.md) (not legal advice).
 
-## Related projects
+## Ecosystem
 
-| repository | what it is |
+Four repositories take a published time course to a fitted model that can be opened and checked:
+
+| repository | role |
 |---|---|
-| [phoskintime](https://github.com/bibymaths/phoskintime) | the modelling library: builds, fits and bundles |
+| [chronosptm](https://github.com/bibymaths/chronosptm) | data service: stores curated PTM time series with their source and licence, and serves them over an API |
+| [phoskintime](https://github.com/bibymaths/phoskintime) | modelling library: builds a model, fits it and writes a run bundle |
+| [phoskintime-models](https://github.com/bibymaths/phoskintime-models) | the `pkt-models` kit that connects the others, and the register of fitted models |
 | [phoskintime-vis](https://github.com/BioVisForge/phoskintime-vis) | offline viewer for run bundles |
-| [chronosptm](https://github.com/bibymaths/chronosptm) | the data service: curated PTM time series |
-| [phoskintime-models](https://github.com/bibymaths/phoskintime-models) | this repository |
+
+The order of work: curated series → study pack → chronosptm → fetch → phoskintime fit → run bundle → registration and viewer.
+Study data stay under their publishers' licences; the code licence of a repository does not cover them.
 
 ## Layout
 

@@ -17,6 +17,7 @@ nav = [
   { "Flow" = "FLOW.md" },
   { "Contracts" = "CONTRACTS.md" },
   { "Licensing" = "LICENSING.md" },
+  { "Open-licence studies" = "OPEN_STUDY_PIPELINE.md" },
   { "Gaps" = "GAPS.md" },
   { "Worked example" = "WORKED_EXAMPLE.md" },
   { "Viewing a run" = "VIEWING_A_RUN.md" },

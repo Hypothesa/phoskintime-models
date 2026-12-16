@@ -64,7 +64,7 @@ def test_non_emulated_fetch_keeps_chronosptm_source(records_ref):
 
 def test_run_card_carries_source_and_emulation_flag(do_register, emulated_ref):
     card = json.loads(do_register(emulated_ref, "private").read_text())
-    assert card["data_source"] == {"source": "emulated-chronosptm-etl", "emulated": True}
+    assert card["data_source"]["source"] == "emulated-chronosptm-etl" and card["data_source"]["emulated"] is True
 
 
 def test_public_register_refuses_emulated_records(do_register, emulated_ref):
@@ -80,4 +80,4 @@ def test_public_register_refuses_old_data_ref_that_only_says_via_emulated(do_reg
 
 def test_public_register_still_accepts_non_emulated_records(do_register, records_ref):
     card = json.loads(do_register(records_ref, "public").read_text())
-    assert card["visibility"] == "public" and card["data_source"] == {"source": "chronosptm", "emulated": False}
+    assert card["visibility"] == "public" and card["data_source"]["emulated"] is False

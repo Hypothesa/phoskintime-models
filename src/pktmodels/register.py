@@ -5,10 +5,12 @@ import json, shutil, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 from . import licence as L
-from .fetch import is_emulated
+from .build import fit_options
+from .fetch import SOURCE_REAL, is_emulated
 from .util import ROOT, sha256_file
 
 
+NOT_MEASURED = "assumed, not measured"
 # visibility -> folder of registered runs. private/ is gitignored: a bundle embeds its input series.
 PLACES = {"public": "models", "private": "private/models"}
 
@@ -19,6 +21,16 @@ def _index_path(root: Path, visibility: str) -> Path:
 
 def _cards(root: Path, visibility: str) -> list[Path]:
     return sorted((root / PLACES[visibility]).glob("*/*/RUN_CARD.json"))
+
+
+def _data_source(ref: dict) -> dict:
+    if is_emulated(ref):
+        kind = "emulated, not served by ChronosPTM"
+    elif ref.get("source") != SOURCE_REAL:
+        kind = "unknown"
+    else:
+        kind = {"api": "real ChronosPTM (API)"}.get(ref.get("via"), "records file stated to be ChronosPTM output")
+    return {"kind": kind, "source": ref.get("source"), "emulated": is_emulated(ref)}
 
 
 def _manifest(bundle: Path) -> dict:
@@ -43,8 +55,8 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
     run = spec["run"]
     if visibility not in ("private", "public"):
         raise ValueError("visibility must be 'private' or 'public'")
-    emulated = is_emulated(data_ref)
-    if visibility == "public" and emulated:
+    options = fit_options(spec)
+    if visibility == "public" and is_emulated(data_ref):
         raise ValueError("the records were emulated, not served by ChronosPTM; refusing to register the run as public")
     try:
         lic = L.load(run["study_key"], root)
@@ -65,14 +77,17 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
     shutil.copy2(spec_path, dst / "run_spec.toml")
     shutil.copy2(mechanism_path, dst / Path(mechanism_path).name)
     card = {
-        "card_version": 1, "study_key": run["study_key"], "run_id": run["id"],
+        "card_version": 2, "study_key": run["study_key"], "run_id": run["id"],
         "registered_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bundle": {"file": bundle.name, "sha256": sha256_file(dst / bundle.name), "bundle_schema": man.get("bundle_schema"),
                    "bundle_id": man.get("bundle_id"), "model": man.get("model"), "warnings": man.get("warnings", [])},
         "producer": man.get("producer"),
         "visibility": visibility,
         "licence": {k: lic.get(k) for k in ("doi", "license", "redistribute_data", "numeric_values_ok")},
-        "data_source": {"source": data_ref.get("source"), "emulated": emulated},
+        "data_source": _data_source(data_ref),
+        "drive_assumption": {"statement": NOT_MEASURED, **spec["prescribed"]["drive"]},
+        "observation_model": options["observation_model"],
+        "starting_fraction": {"initial_condition_policy": options["initial_condition_policy"], "statement": NOT_MEASURED},
         "data_ref": data_ref,
         "prescribed_inputs": spec["prescribed"],
         "mechanism": {"file": Path(mechanism_path).name, "sha256": sha256_file(mechanism_path)},

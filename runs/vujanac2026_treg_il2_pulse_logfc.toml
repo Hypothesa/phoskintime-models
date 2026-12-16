@@ -1,0 +1,26 @@
+# One fitted-model definition. Measured data come from ChronosPTM (study pack Vujanac2026_F1Dr_Treg_IL2pulse); only what
+# nobody measured is declared under [prescribed].
+[run]
+id = "treg_il2_pulse_logfc_v1"
+study_key = "Vujanac2026_F1Dr_Treg_IL2pulse"      # = ChronosPTM author_year
+gene = "STAT5A"
+kinase = "IL2R"
+
+[model]
+mechanism = "models/stat5_pulse.toml"
+
+[prescribed]
+protein_pool = "conserved"
+[prescribed.drive]
+kind = "exp_decay"
+k_per_min = 0.02
+note = "PLACEHOLDER: receptor-JAK activity after the wash was not measured; replace before interpreting parameters"
+
+[fit]
+seed = 42
+n_starts = 4
+observation_model = "log_fc_gaussian"
+# ASSUMPTION, not a measurement: "model_defaults" starts the phosphorylated STAT5A at 0.01 (unphosphorylated 1.0). The
+# phosphorylated fraction at t = 0 was not measured. It sets the largest fold change the model can reach and affects the
+# fitted rates. The library default "data" starts it at 0.3 of the total, which caps the fold change at about 3.3.
+initial_condition_policy = "model_defaults"

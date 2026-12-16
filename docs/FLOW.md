@@ -6,13 +6,13 @@
 
 **3. Ingest into ChronosPTM** (owner action; the kit never touches the DB). Copy the pack to the chronosptm assets folder (DVC-tracked per its `docs/curating_studies.md`), run its ingest. Today `ingest.py` cannot be imported (chronosptm KNOWN_ISSUES C-02); until that is fixed, call `ETLProcessor.process_file` directly, as `tests/test_chronos_live.py` does on SQLite. Only the pack's `data.csv` and `metadata.json` go in; the paper never does.
 
-**4. Fetch** (`pkt-models fetch`). Read records back from `/api/v1/visualize` (or a saved JSON of them) and convert to PhosKinTime's `ms.csv` rows under `docs/CONTRACTS.md`: FC = 2^log2fc, a baseline column added at the pack's `baseline_time`, hours -> minutes, `S473` -> `S_473`, imputed values refused. `data_ref.json` records a hash of the records used.
+**4. Fetch** (`pkt-models fetch`). Read records back from `/api/v1/visualize` (or a saved JSON of them) and convert to PhosKinTime's `ms.csv` rows under `docs/CONTRACTS.md`: FC = 2^log2fc, a baseline column added at the pack's `baseline_time`, hours -> minutes, `S473` -> `S_473`, imputed values refused. `data_ref.json` records a hash of the records used and their source: `--emulate` writes `"source": "emulated-chronosptm-etl"` and `"emulated": true`, never `"chronosptm"`.
 
 **5. Build** (`pkt-models build`). `runs/<id>.toml` + fetched rows -> a PhosKinTime project (config, inputs, mechanism copy). Every library call goes through `phoskintime.networkmodel.api`.
 
 **6. Fit** with the library (`api.problem`, `api.run`, `api.make_bundle`) or `phoskintime run`. The fit is the owner's decision (phoskintime hard rule: no full workflows on real data in automated sessions).
 
-**7. Register** (private by default; `--public` needs a licence that allows it, docs/LICENSING.md) (`pkt-models register`). `api.check_bundle` must pass; synthetic bundles are refused; the bundle, run spec and mechanism are copied to `models/<study>/<run>/` with `RUN_CARD.json` (hashes, data_ref, prescribed inputs, producer commit). Registered runs are immutable. `pkt-models verify` re-checks all hashes.
+**7. Register** (private by default; `--public` needs a licence that allows it, docs/LICENSING.md) (`pkt-models register`). `api.check_bundle` must pass; synthetic bundles are refused; `--public` also refuses emulated records; the bundle, run spec and mechanism are copied to `models/<study>/<run>/` with `RUN_CARD.json` (hashes, data_ref, prescribed inputs, producer commit). Registered runs are immutable. `pkt-models verify` re-checks all hashes.
 
 **8. View.** Open the `.pkt.zip` in phoskintime-vis. For the explorer, unzip the project and `phoskintime app --workspace <folder>`.
 

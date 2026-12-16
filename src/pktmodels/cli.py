@@ -27,7 +27,7 @@ def main(argv=None):
     if a.cmd == "fetch":
         meta = json.loads((Path(a.pack) / "metadata.json").read_text())
         recs = chronos.emulate_etl(a.pack) if a.emulate else json.loads(Path(a.records).read_text()) if a.records else chronos.fetch_visualize(a.api, a.study_id)
-        ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], allow_imputed=a.allow_imputed)
+        ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], allow_imputed=a.allow_imputed, emulated=a.emulate)
         ref.update({"doi": meta.get("doi"), "author_year": meta.get("author_year"), "study_id": a.study_id, "api_url": a.api,
                     "via": "emulated ETL (offline)" if a.emulate else ("records file" if a.records else "api")})
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)

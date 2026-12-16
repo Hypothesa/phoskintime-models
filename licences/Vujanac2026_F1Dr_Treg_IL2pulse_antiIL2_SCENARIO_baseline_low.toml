@@ -1,0 +1,9 @@
+# Licence record for the Vujanac et al. 2026 study. Not legal advice; the owner decides.
+doi = "10.1126/scisignal.aeb3869"
+# The paper states "Copyright (c) 2026 The Authors, some rights reserved; exclusive licensee AAAS" and no Creative
+# Commons licence (checked in the PDF text, 2026-12-16). Check the article page for an open-access badge.
+license = "AAAS-exclusive"
+redistribute_data = false      # no CC licence: do not publish bundles, papers, supplements, figures
+numeric_values_ok = false      # owner decision pending. Set true only after deciding (or after the authors/AAAS agree)
+                               # that digitized numeric values may be published with attribution.
+attribution = "Values digitized from figures in Vujanac et al., Science Signaling 19, eaeb3869 (2026), https://doi.org/10.1126/scisignal.aeb3869. The article is (c) The Authors, exclusive licensee AAAS; it and its figures are not redistributed here."

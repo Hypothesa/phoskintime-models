@@ -2,6 +2,7 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
+- `fetch --api` finds the study by its key and refuses one that does not match the pack; `--study-id` is removed.
 - Public-repository hardening: public-safety check, pre-commit hooks, CodeQL, dependency review, rulesets, community files.
 - Documentation site and brand marks.
 - `pack` refuses repeated times.

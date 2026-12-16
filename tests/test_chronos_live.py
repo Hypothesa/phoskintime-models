@@ -14,25 +14,29 @@ pytestmark = pytest.mark.skipif(not DIR or int(pd.__version__.split(".")[0]) >= 
 
 def test_pack_to_api_to_ms(tmp_path, monkeypatch):
     monkeypatch.setenv("DATABASE_URL", f"sqlite:///{tmp_path/'c.db'}")
-    monkeypatch.syspath_prepend(DIR); monkeypatch.syspath_prepend(os.path.join(DIR, "backend"))
-    from pktmodels import fetch, pack
+    monkeypatch.syspath_prepend(DIR)
+    from pktmodels import chronos, fetch, pack
     from pktmodels.util import ROOT
     p = pack.pack(ROOT / "tests" / "fixtures" / "synthetic_series.csv", tmp_path, "Synthetic2026_demo", "Fig. 1",
                   "D-right", "Invented series", uniprot="P42229", gene="STAT5A", ptm="pY694", doi="10.0000/synthetic")
     meta = json.loads((p / "metadata.json").read_text())
-    import backend, database                         # noqa: F401  (top-level `database`/`models`, as main.py uses them)
     from backend import models as bm
-    database.Base.metadata.create_all(bind=database.engine)
-    from backend.database import SessionLocal
+    from backend.database import Base, SessionLocal, engine
+    Base.metadata.create_all(bind=engine)
     spec = importlib.util.spec_from_file_location("etl", os.path.join(DIR, "data_pipeline", "etl_processor.py"))
     etl = importlib.util.module_from_spec(spec); spec.loader.exec_module(etl)
     with SessionLocal() as s:
-        st = bm.Study(name=meta["study_name"], author_year="Synthetic2026_demo", disease_doid="Unknown", condition="x")
+        st = bm.Study(name=meta["study_name"], author_year="Synthetic2026_demo", disease_doid=meta["disease_doid"], condition=meta["condition"])
+        s.add(bm.Study(name="Synthetic2026_demo_second: Invented series", author_year="Synthetic2026_demo_second", disease_doid="Unknown",
+                       condition="Invented series"))      # the real /search also returns this one for our key
         s.add(st); s.commit(); s.refresh(st); sid = st.id
-        etl.ETLProcessor(meta["column_mapping"], "hours").process_file(str(p / "data.csv"), sid, "Unknown", "x", session=s)
+        etl.ETLProcessor(meta["column_mapping"], "hours").process_file(str(p / "data.csv"), sid, meta["disease_doid"], meta["condition"], session=s)
     from fastapi.testclient import TestClient
     client = TestClient(importlib.import_module("backend.main").app)
-    recs = client.get("/api/v1/visualize", params={"study_id": sid, "gene": "STAT5A"}).json()
+    monkeypatch.setattr(chronos, "_get", lambda api, path, query, timeout: client.get(f"/api/v1/{path}", params=query).json())
+    assert len(chronos._get("", "search", {"category": "study", "q": "Synthetic2026_demo"}, None)) == 2
+    recs, study = chronos.fetch_study("", p)
+    assert study["id"] == sid
     assert len(recs) == 4 and all(r["time_unit"] == "hours" and not r["is_imputed"] for r in recs)
     ms, t_min, _ = fetch.to_ms(recs, meta["baseline_time"])
     src = pd.read_csv(p / "curation" / "source_long.csv").sort_values("time_h")

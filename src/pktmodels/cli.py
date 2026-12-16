@@ -13,7 +13,7 @@ def main(argv=None):
     for a in ("uniprot", "gene", "ptm", "doi"): p.add_argument("--" + a, required=True)
     p.add_argument("--disease-doid", default="Unknown"); p.add_argument("--license", default="unknown", dest="license_id")
     f = sub.add_parser("fetch", help="ChronosPTM records -> data/ms rows + data_ref.json")
-    f.add_argument("--api"); f.add_argument("--study-id", type=int); f.add_argument("--records"); f.add_argument("--pack", required=True)
+    f.add_argument("--api", help="base URL of ChronosPTM; the study is found by the pack's study key"); f.add_argument("--records"); f.add_argument("--pack", required=True)
     f.add_argument("--out", required=True); f.add_argument("--allow-imputed", action="store_true")
     f.add_argument("--emulate", action="store_true", help="offline: run the documented ETL steps on the pack instead of calling the API")
     b = sub.add_parser("build", help="run spec + fetched data -> PhosKinTime project"); b.add_argument("spec"); b.add_argument("fetched"); b.add_argument("--out", required=True)
@@ -26,9 +26,17 @@ def main(argv=None):
         print(P.pack(a.long_csv, a.out_root, a.key, a.figure, a.panel, a.series_label, uniprot=a.uniprot, gene=a.gene, ptm=a.ptm, doi=a.doi, disease_doid=a.disease_doid, license_id=a.license_id)); return 0
     if a.cmd == "fetch":
         meta = json.loads((Path(a.pack) / "metadata.json").read_text())
-        recs = chronos.emulate_etl(a.pack) if a.emulate else json.loads(Path(a.records).read_text()) if a.records else chronos.fetch_visualize(a.api, a.study_id)
+        study = {}
+        if a.emulate:
+            recs = chronos.emulate_etl(a.pack)
+        elif a.records:
+            recs = json.loads(Path(a.records).read_text())
+        elif a.api:
+            recs, study = chronos.fetch_study(a.api, a.pack)
+        else:
+            ap.error("fetch needs --api, --records or --emulate")
         ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], allow_imputed=a.allow_imputed, emulated=a.emulate)
-        ref.update({"doi": meta.get("doi"), "author_year": meta.get("author_year"), "study_id": a.study_id, "api_url": a.api,
+        ref.update({"doi": meta.get("doi"), "author_year": meta.get("author_year"), "study_id": study.get("id"), "study_name": study.get("name"), "api_url": a.api,
                     "via": "emulated ETL (offline)" if a.emulate else ("records file" if a.records else "api")})
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         ms.to_csv(out / "site_rows.csv", index=False)

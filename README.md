@@ -79,8 +79,8 @@ tooling here.
 
 ## Emulated and real records
 
-`pkt-models fetch --emulate` imitates ChronosPTM's processing on a pack; `fetch --api URL --study-id N` reads what ChronosPTM
-serves. `data_ref.json` and the run card say which one was used, and `register --public` refuses emulated records.
+`pkt-models fetch --emulate` imitates ChronosPTM's processing on a pack; `fetch --api URL` reads what ChronosPTM serves
+for the pack's study key and refuses a study that does not match the pack. `data_ref.json` and the run card say which one was used, and `register --public` refuses emulated records.
 
 ## Contributing, security, citation
 

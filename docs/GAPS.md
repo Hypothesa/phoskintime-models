@@ -16,10 +16,10 @@ Still open, with the effect on this kit:
 | hours only | C-11 |
 | provenance and licence in `metadata.json` (ignored by ingest today) | C-12 |
 | non-PTM series stay out of chronosptm | C-13 |
-| compare fetched records with the pack | `/api/v1/visualize` takes a numeric study id and returns no study name, so a wrong id goes unnoticed |
+| find the study by the key at the start of its name (`<KEY>` or `<KEY>: …`), then compare name, disease, condition, proteins, sites and times | `/api/v1/search` matches substrings of the name and returns neither `author_year` nor the stored metadata (DOI); `/api/v1/visualize` returns no study name |
 
-Run by this kit so far: the fetch against a fake local server (`tests/test_fetch_api.py`), and earlier the real ETL and
-`/visualize` on SQLite. Not run by this kit: a real ingest, PostgreSQL, docker, the frontend.
+Run by this kit so far: the fetch against a fake local server (`tests/test_fetch_api.py`), and the real ETL, `/search` and
+`/visualize` on SQLite with invented data (`tests/test_chronos_live.py`). Not run by this kit: a real ingest, PostgreSQL, docker, the frontend.
 
 ## phoskintime 0.7.0
 

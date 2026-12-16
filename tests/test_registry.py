@@ -1,9 +1,10 @@
 """Where registered runs go: private ones under private/models/ (gitignored), public ones under models/.
 Stub bundles in a temporary git repository; the library's bundle check is replaced. Nothing here is a fit."""
-import json, shutil, subprocess, types, zipfile
+import json, shutil, subprocess, types
 import pytest
 from pktmodels import build, licence, register
 from pktmodels.util import ROOT
+from tests import stub_bundle as stub
 
 KEY, CLOSED = "Synthetic2026_demo", "Closed2026_demo"
 SPEC = ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"
@@ -23,13 +24,11 @@ def repo(tmp_path, monkeypatch):
     (root / "licences" / f"{CLOSED}.toml").write_text(open_rec.replace('"CC0"', '"AAAS-exclusive"').replace("= true", "= false"))
     git = lambda *a: subprocess.run(["git", "-C", str(root), "-c", "user.name=t", "-c", "user.email=t@example.com", *a], check=True, capture_output=True, text=True).stdout
     git("init", "-q"); git("add", "-A"); git("commit", "-qm", "start")
-    bundle = tmp_path / "stub.pkt.zip"
-    with zipfile.ZipFile(bundle, "w") as z:
-        z.writestr("manifest.json", "{}")
 
     def go(visibility="private", key=KEY, ref=REAL, run_id="r1"):
         spec = build.load_run(SPEC); spec["run"].update(study_key=key, id=run_id)
-        return register.register(bundle, spec, ref, spec_path=SPEC, mechanism_path=MECH, visibility=visibility, root=root)
+        bundle = stub.write(tmp_path / "stub.pkt.zip", spec); ref = {"author_year": key, "times_min": stub.TIMES, **ref}
+        return register.register(bundle, spec, ref, site_rows=stub.SITES, spec_path=SPEC, mechanism_path=MECH, visibility=visibility, root=root)
     return types.SimpleNamespace(root=root, register=go, status=lambda: git("status", "--porcelain"))
 
 

@@ -1,11 +1,12 @@
 """Register a fitted run: check its bundle with the library, write RUN_CARD.json, copy the bundle in, update index.json.
 Only facts are recorded; no result numbers are copied out of the bundle (read them from its tables)."""
 from __future__ import annotations
-import json, shutil, zipfile
+import hashlib, io, json, shutil, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
+import pandas as pd
 from . import licence as L
-from .build import fit_options
+from .build import fit_options, input_table
 from .fetch import SOURCE_REAL, is_emulated
 from .util import ROOT, sha256_file
 
@@ -33,15 +34,59 @@ def _data_source(ref: dict) -> dict:
     return {"kind": kind, "source": ref.get("source"), "emulated": is_emulated(ref)}
 
 
+class MismatchError(ValueError):
+    """The bundle, the run spec and the fetched folder do not belong together."""
+
+
+def _read(bundle: Path, name: str) -> bytes | None:
+    """A file of the bundle (path relative to its manifest.json), or None."""
+    if bundle.suffix != ".zip":
+        return (bundle / name).read_bytes() if (bundle / name).is_file() else None
+    with zipfile.ZipFile(bundle) as z:
+        top = next(n for n in z.namelist() if n.endswith("manifest.json") and n.count("/") <= 1)[:-len("manifest.json")]
+        return z.read(top + name) if top + name in z.namelist() else None
+
+
 def _manifest(bundle: Path) -> dict:
-    if bundle.suffix == ".zip":
-        with zipfile.ZipFile(bundle) as z:
-            name = next(n for n in z.namelist() if n.endswith("manifest.json") and n.count("/") <= 1)
-            return json.loads(z.read(name))
-    return json.loads((bundle / "manifest.json").read_text())
+    return json.loads(_read(bundle, "manifest.json"))
 
 
-def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, run_record=None,
+def _differing_rows(have: bytes | None, want: str) -> str:
+    """Names the ms.csv rows that differ. No values: they may be unpublished data."""
+    if have is None:
+        return "the bundle holds no copy of ms.csv to compare row by row"
+    def rows(text):
+        d = pd.read_csv(io.StringIO(text), keep_default_na=False, dtype=str)
+        return {f"{r.pop('GeneID')} {r.pop('Psite')}".strip(): [v for v in r.values() if v] for r in d.to_dict("records")}
+    a, b = rows(have.decode()), rows(want)
+    diff = [k for k in sorted({*a, *b}) if a.get(k) != b.get(k)]
+    return "differing rows: " + ", ".join(diff) if diff else "same values at different times"
+
+
+def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, site_rows: pd.DataFrame) -> list[str]:
+    """What shows that bundle, spec and fetched folder do not belong together. A bundle records its run folder name and the
+    sha256 of the ms.csv it was fitted to, but no study key: the key is compared between spec and fetched folder."""
+    run, out = spec["run"], []
+    folder = json.loads(_read(bundle, "provenance/metadata.json") or b"{}").get("output_directory")
+    have = Path(folder).name if folder else "not recorded"
+    if have != run["id"]:
+        out.append(f"run id: the bundle is from run {have!r}, the spec says {run['id']!r}")
+    key = data_ref.get("author_year") or "not recorded"
+    if key != run["study_key"]:
+        out.append(f"study key: the fetched folder is from {key!r}, the spec says {run['study_key']!r}")
+    entry = next((i for i in man.get("inputs", []) if i.get("name") == "ms.csv"), {})
+    if not data_ref.get("times_min"):
+        out.append("input series: the fetched folder's times are not recorded")
+        return out
+    want = input_table(spec, site_rows, data_ref["times_min"])[0].to_csv(index=False)
+    sha = hashlib.sha256(want.encode()).hexdigest()
+    if entry.get("sha256") != sha:
+        out.append(f"input series: ms.csv of the bundle has sha256 {str(entry.get('sha256'))[:12]}, spec + fetched folder give "
+                   f"{sha[:12]}; {_differing_rows(_read(bundle, entry['path']) if entry.get('path') else None, want)}")
+    return out
+
+
+def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechanism_path, run_record=None,
              allow_synthetic=False, visibility="private", root=ROOT) -> Path:
     from phoskintime.networkmodel import api
     bundle = Path(bundle)
@@ -67,6 +112,8 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
     if visibility == "public" and not L.may_publish_bundle(lic):
         raise L.LicenceError(f"{run['study_key']}: licence {lic['license']!r} does not allow publishing a bundle "
                              "(it embeds the input series); register it as private")
+    if wrong := identity_mismatches(bundle, man, spec, data_ref, site_rows):
+        raise MismatchError("bundle, spec and fetched folder do not belong together; nothing registered:\n- " + "\n- ".join(wrong))
     root = Path(root)
     for place in PLACES.values():
         if (root / place / run["study_key"] / run["id"]).exists():
@@ -80,7 +127,8 @@ def register(bundle, spec: dict, data_ref: dict, *, spec_path, mechanism_path, r
         "card_version": 2, "study_key": run["study_key"], "run_id": run["id"],
         "registered_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bundle": {"file": bundle.name, "sha256": sha256_file(dst / bundle.name), "bundle_schema": man.get("bundle_schema"),
-                   "bundle_id": man.get("bundle_id"), "model": man.get("model"), "warnings": man.get("warnings", [])},
+                   "bundle_id": man.get("bundle_id"),
+                   "input_series_sha256": next(i["sha256"] for i in man["inputs"] if i["name"] == "ms.csv"), "model": man.get("model"), "warnings": man.get("warnings", [])},
         "producer": man.get("producer"),
         "visibility": visibility,
         "licence": {k: lic.get(k) for k in ("doi", "license", "redistribute_data", "numeric_values_ok")},

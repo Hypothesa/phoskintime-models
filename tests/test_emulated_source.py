@@ -1,8 +1,9 @@
 """Emulated records must never pass as ChronosPTM output: not in data_ref.json, not on a run card, not in public."""
-import json, shutil, types, zipfile
+import json, shutil, types
 import pytest
 from pktmodels import build, chronos, cli, pack, register
 from pktmodels.util import ROOT
+from tests import stub_bundle as stub
 
 CSV = ROOT / "tests" / "fixtures" / "synthetic_series.csv"
 KEY = "Synthetic2026_demo"
@@ -39,13 +40,11 @@ def do_register(tmp_path, monkeypatch):
     monkeypatch.setattr(api, "check_bundle", lambda b: types.SimpleNamespace(ok=True, errors=[], warnings=[]))
     root = tmp_path / "root"; (root / "licences").mkdir(parents=True)
     shutil.copy(ROOT / "licences" / f"{KEY}.toml", root / "licences")
-    bundle = tmp_path / "stub.pkt.zip"
-    with zipfile.ZipFile(bundle, "w") as z:
-        z.writestr("manifest.json", "{}")
     spec = build.load_run(SPEC); spec["run"]["study_key"] = KEY
+    bundle = stub.write(tmp_path / "stub.pkt.zip", spec)
 
     def go(ref, visibility):
-        return register.register(bundle, spec, ref, spec_path=SPEC, mechanism_path=MECH, visibility=visibility, root=root)
+        return register.register(bundle, spec, {"author_year": KEY, "times_min": stub.TIMES, **ref}, site_rows=stub.SITES, spec_path=SPEC, mechanism_path=MECH, visibility=visibility, root=root)
     go.root = root
     return go
 

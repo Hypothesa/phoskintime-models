@@ -42,13 +42,10 @@ def load_run(path) -> dict:
         return tomllib.load(fh)
 
 
-def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT) -> Path:
-    from phoskintime.config_loader import shipped_file
-    from phoskintime.networkmodel import api
-    from phoskintime.networkmodel.example import config_text
-    run = spec["run"]; options = fit_options(spec); pres = spec["prescribed"]
+def input_table(spec: dict, site_rows: pd.DataFrame, times_min) -> tuple[pd.DataFrame, np.ndarray]:
+    """(the ms.csv table, its time grid): prescribed rows plus the fetched series. `register` rebuilds it to check a bundle."""
+    run, pres = spec["run"], spec["prescribed"]
     grid, drive = drive_series(pres["drive"], times_min)
-    out = Path(out); data = out / "data"; data.mkdir(parents=True, exist_ok=True)
     # The library reads every ms.csv column on the protein time grid, which is also the drive's. At added drive times the
     # data rows stay blank (dropped by the library); the drive row must have none (it would be read as 1).
     t = np.asarray(times_min, float); cols = [f"x{i + 1}" for i in range(len(grid))]
@@ -58,7 +55,18 @@ def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT
         rows.append({"GeneID": run["gene"], "Psite": "", **dict(zip(cols, np.where(np.isin(grid, t), 1.0, np.nan)))})
     rows.append({"GeneID": run["kinase"], "Psite": "", **dict(zip(cols, drive))})
     sites = site_rows.rename(columns=at).reindex(columns=["GeneID", "Psite", *cols])
-    pd.concat([pd.DataFrame(rows), sites], ignore_index=True).to_csv(data / "ms.csv", index=False)
+    return pd.concat([pd.DataFrame(rows), sites], ignore_index=True), grid
+
+
+def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT) -> Path:
+    from phoskintime.config_loader import shipped_file
+    from phoskintime.networkmodel import api
+    from phoskintime.networkmodel.example import config_text
+    run = spec["run"]; options = fit_options(spec)
+    ms, grid = input_table(spec, site_rows, times_min)
+    out = Path(out); data = out / "data"; data.mkdir(parents=True, exist_ok=True)
+    ms.to_csv(data / "ms.csv", index=False)
+    t = np.asarray(times_min, float)
     pd.DataFrame({"GeneID": [run["gene"]], "Psite": [site_rows.Psite.iloc[0]],
                   "Kinase": ["{%s}" % run["kinase"]]}).to_csv(data / "kinase_net.csv", index=False)
     (data / "tf_net.csv").write_text("Source,Target\n")

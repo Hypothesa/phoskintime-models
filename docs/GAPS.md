@@ -41,7 +41,8 @@ drive value (P-3), no git commit recorded when the package is not in its own che
 
 ## This kit
 
-- `register` does not compare the run spec with the bundle's own config and inputs. Passing the wrong spec, or the wrong
-  `fetched` folder, would give a wrong run card. Check both paths before registering: registered runs are immutable.
+- A bundle records its run folder name and the hash of its `ms.csv`, but no study key. `register` therefore compares the run id
+  with the bundle, the study key with the fetched folder, and the bundle's `ms.csv` with the one rebuilt from spec and fetched
+  folder. It does not compare the fit settings (seed, starts, observation model) with the bundle's config.
 - `fetch --records FILE` cannot tell whether the file came from ChronosPTM. The run card then says "records file stated to be
   ChronosPTM output".

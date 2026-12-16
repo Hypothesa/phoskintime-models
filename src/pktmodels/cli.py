@@ -38,8 +38,9 @@ def main(argv=None):
         spec = B.load_run(a.spec); ref = json.loads((Path(a.fetched) / "data_ref.json").read_text())
         print(B.build_project(spec, pd.read_csv(Path(a.fetched) / "site_rows.csv"), ref["times_min"], a.out)); return 0
     if a.cmd == "register":
+        import pandas as pd
         spec = B.load_run(a.spec); ref = json.loads((Path(a.fetched) / "data_ref.json").read_text())
-        print(R.register(a.bundle, spec, ref, spec_path=a.spec, mechanism_path=ROOT / spec["model"]["mechanism"], allow_synthetic=a.allow_synthetic, visibility="public" if a.public else "private")); return 0
+        print(R.register(a.bundle, spec, ref, site_rows=pd.read_csv(Path(a.fetched) / "site_rows.csv"), spec_path=a.spec, mechanism_path=ROOT / spec["model"]["mechanism"], allow_synthetic=a.allow_synthetic, visibility="public" if a.public else "private")); return 0
     if a.cmd == "export-public":
         print(X.export(a.long_csv, a.out, a.study_key)); return 0
     if a.cmd == "index":

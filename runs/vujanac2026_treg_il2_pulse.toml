@@ -19,3 +19,8 @@ note = "PLACEHOLDER: receptor-JAK activity after the wash was not measured; repl
 [fit]
 seed = 42
 n_starts = 4
+observation_model = "linear_fc_mse"
+# ASSUMPTION, not a measurement: "model_defaults" starts the phosphorylated STAT5A at 0.01 (unphosphorylated 1.0). The
+# phosphorylated fraction at t = 0 was not measured. It sets the largest fold change the model can reach and affects the
+# fitted rates. The library default "data" starts it at 0.3 of the total, which caps the fold change at about 3.3.
+initial_condition_policy = "model_defaults"

@@ -2,6 +2,7 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
+- Docs: design for publishing a registered model as a repository of its own (`docs/MODEL_REPOS.md`).
 - In agreement with ChronosPTM API 1.1 (chronosptm `da033c8`): `fetch --api` checks `/health` for 1.1, compares the study's `key`, `baseline_time`, `time_unit`, `impute`, `redistribute` and `conditions` with the pack, reads `/visualize?key=` and refuses records of another study; converts seconds, minutes, hours and days; writes `errors.csv` and, for a study with conditions, a `Condition` column and `conditions.csv` (PhosKinTime's names). `pack` writes `"impute": false` and maps `error`, `error_type` and `n`. `build` refuses a study with conditions until the run spec has a drive per condition.
 - Ported to phoskintime 0.7.1 (pinned to develop commit `cb8e9b9` until the release is on PyPI): every import goes through `pktmodels.pkt`, since 0.7.1 moved `networkmodel.api` to `networkmodel.run.api` without aliases. Fits on 0.7.1 end at other values than on 0.7.0 (new sbmlsim solver); runs registered with 0.7.0 are not refitted.
 - `[fit] exports` (default `none`): `build` writes the run option, because 0.7.1 writes every export by default.

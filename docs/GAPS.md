@@ -4,22 +4,24 @@ Proposals only: this kit never changes the other repositories. Numbers in exampl
 
 ## chronosptm
 
-The audited list is `KNOWN_ISSUES.md` in the chronosptm repository (ids C-01 to C-18). At its commit `29a9055` the issues
-that blocked an ingest are marked fixed there: C-01 (pandas 3), C-02 to C-04 (`ingest.py` imports and runs in the container),
-C-16 (a failed ingest can be retried), C-17 (migrations), C-18 (start order). We read that list; we did not re-test the fixes.
-Still open, with the effect on this kit:
+The audited list is `KNOWN_ISSUES.md` in the chronosptm repository (ids C-01 to C-21). API 1.1 (its commit `da033c8`)
+answers the kit's requests: a public mode that serves values only where `redistribute` is true (C-21), the baseline time
+and time unit stored and returned (C-09, C-11), `"impute": false` (C-10), errors and counts per value, conditions
+(C-13 in part), and `study_id`, `study_key` in every record with `/visualize?key=`. Effect on this kit, and what stays open:
 
-| kit rule | caused by |
+| kit rule | ChronosPTM |
 |---|---|
-| refuse imputed rows | C-10 (interpolation cannot be turned off) |
-| baseline time taken from the pack metadata and checked against ChronosPTM's | C-09 (baseline column dropped) |
-| hours only | C-11 |
-| provenance and licence compared with the pack's `metadata.json` before any record is read | C-12: stored since `b640970`, returned since `3e218a9`; studies ingested without them are refused |
-| non-PTM series stay out of chronosptm | C-13 |
-| compare the study's metadata, then the proteins, sites and times of its records | `/api/v1/visualize` takes a numeric id and returns no study name; the study itself is found by key (`/api/v1/studies?key=`, since `3e218a9`) |
+| refuse imputed rows; `pack` writes `"impute": false` | C-10 fixed in 1.1; a study stored before 1.1 was imputed (`impute: true`) |
+| the pack's `baseline_time` and `time_unit` must equal ChronosPTM's | C-09, C-11 fixed in 1.1 |
+| provenance and licence compared with the pack's `metadata.json` before any record is read | C-12: units of the readout, data origin and uncertainty still only in the stored metadata |
+| non-PTM series stay out of chronosptm | C-13: conditions added in 1.1; total protein still has no place |
+| errors kept beside the fit inputs (`errors.csv`), not used by the fit | the baseline's own error is not stored (its values are not) |
+| a study with conditions is fetched but not built | none: the run spec needs a drive per condition (kit) |
 
-Run by this kit so far: the fetch against a fake local server (`tests/test_fetch_api.py`), and the real ETL, `/studies` and
-`/visualize` on SQLite with invented data (`tests/test_chronos_live.py`). Not run by this kit: a real ingest, PostgreSQL, docker, the frontend.
+Run by this kit: the fetch against a fake API 1.1 server (`tests/test_fetch_api.py`, `tests/test_chronos_v11.py`), and,
+against a chronosptm checkout at `da033c8` with invented data on SQLite, its real `ingest.py`, ETL, `/health`, `/studies`
+and `/visualize` (`tests/test_chronos_live.py`, `tests/test_etl_parity.py`; optional, skipped in CI). Not run by this kit:
+PostgreSQL, docker, the 1.1 migration, public mode on a real server, the frontend.
 
 ## phoskintime 0.7.1
 

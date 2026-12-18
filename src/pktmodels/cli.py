@@ -36,11 +36,17 @@ def main(argv=None):
             recs, study = chronos.fetch_study(a.api, a.pack)
         else:
             ap.error("fetch needs --api, --records or --emulate")
-        ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], allow_imputed=a.allow_imputed, emulated=a.emulate)
+        unit = meta.get("time_unit", "hours")
+        ms, t_min, ref = F.to_ms(recs, meta["baseline_time"], time_unit=unit, allow_imputed=a.allow_imputed, emulated=a.emulate)
+        conditions = study.get("conditions") if a.api else chronos.options_of(meta)["conditions"]
         ref.update({"doi": meta.get("doi"), "data_origin": meta.get("data_origin"), "author_year": meta.get("author_year"), "study_id": study.get("id"), "study_name": study.get("name"), "api_url": a.api,
+                    "api_version": study.get("api_version"), "api_mode": study.get("api_mode"), "impute": study.get("impute") if a.api else meta.get("impute", True),
                     "via": "emulated ETL (offline)" if a.emulate else ("records file" if a.records else "api")})
         out = Path(a.out); out.mkdir(parents=True, exist_ok=True)
         ms.to_csv(out / "site_rows.csv", index=False)
+        for name, table in (("errors.csv", F.errors_table(recs, unit)), ("conditions.csv", F.conditions_table(conditions))):
+            if table is not None:
+                table.to_csv(out / name, index=False)
         (out / "data_ref.json").write_text(json.dumps({**ref, "times_min": t_min}, indent=2) + "\n"); print(out); return 0
     if a.cmd == "build":
         import pandas as pd

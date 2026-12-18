@@ -32,7 +32,7 @@ The kit also treats CC BY-NC as open. This plan leaves it out: "non-commercial" 
 - [ ] A measured value at a labelled baseline time, above zero and above background. All later values are divided by it.
 - [ ] At least six time points after the baseline, covering both the rise and the fall. This is our working minimum, not a rule
       from the library: with few points, the gain, the loss rate and the drive cannot be told apart.
-- [ ] Times with units, convertible to hours. ChronosPTM stores hours only.
+- [ ] Times with units: seconds, minutes, hours or days (ChronosPTM API 1.1). The curated CSV is in hours (`time_h`).
 - [ ] No gaps in the chosen series. ChronosPTM fills them by interpolation, and the kit refuses interpolated values.
 
 **Units and errors**

@@ -1,4 +1,5 @@
-"""`pkt-models fetch --api` against a fake local server that answers like ChronosPTM's /studies and /visualize (invented numbers)."""
+"""`pkt-models fetch --api` against a fake local server that answers like ChronosPTM API 1.1: /health, /studies and
+/visualize?key= (invented numbers)."""
 import json, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import pandas as pd, pytest
@@ -11,28 +12,37 @@ NAME = f"{KEY}: Invented series"
 
 
 def study(i, p, **kw):
-    """The study that ChronosPTM would return for pack `p`."""
+    """The study that ChronosPTM API 1.1 would return for pack `p`."""
     m = json.loads((p / "metadata.json").read_text())
     return {"id": i, "name": m["study_name"], "disease_doid": m["disease_doid"], "condition": m["condition"],
-            "metadata": {k: m[k] for k in ("license", "doi", "source", "baseline_time", "units")}, **kw}
+            "metadata": {k: m[k] for k in ("license", "doi", "source", "baseline_time", "units")}, **chronos.options_of(m), **kw}
+
+
+def served_records(s, recs):
+    """The records as /visualize serves them for study `s`: with its id and key."""
+    return [{**r, "study_id": s["id"], "study_key": s["key"]} for r in recs]
 
 
 @pytest.fixture
 def served(tmp_path):
     p = pack.pack(CSV, tmp_path / "packs", KEY, "Fig. 1", "D-right", "Invented series", uniprot="P42229",
                   gene="STAT5A", ptm="pY694", doi="10.0000/synthetic")
-    studies = [study(3, p, name=f"{KEY}_second: Invented series"), study(7, p)]
-    server = {"exact": True}              # False: a server that answers with near misses, which the kit must refuse itself
+    studies = [study(3, p, name=f"{KEY}_second: Invented series", key=f"{KEY}_second"), study(7, p)]
+    # exact False: a server that answers with near misses, which the kit must refuse itself
+    server = {"exact": True, "health": {"status": "ok", "api_version": "1.1", "mode": "local"}}
     records, seen = {7: chronos.emulate_etl(p)}, []
 
     class H(BaseHTTPRequestHandler):
         def do_GET(self):
             u = urllib.parse.urlparse(self.path); q = {k: v[0] for k, v in urllib.parse.parse_qs(u.query).items()}; seen.append((u.path, q))
-            if u.path == "/api/v1/studies":
+            if u.path == "/health":
+                reply = server["health"]
+            elif u.path == "/api/v1/studies":
                 key = q["key"]
                 reply = [s for s in studies if s["name"] == key or s["name"].startswith(f"{key}:") or not server["exact"]]
             else:
-                reply = records.get(int(q["study_id"]), [])
+                hit = [s for s in studies if s["key"] == q["key"]]
+                reply = served_records(hit[0], records.get(hit[0]["id"], [])) if len(hit) == 1 else []
             body = json.dumps(reply).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
 
@@ -52,12 +62,14 @@ def test_study_is_found_by_key_and_gives_the_emulated_rows_with_a_real_source(se
     p, url, seen, *_ = served
     assert cli.main(["fetch", "--pack", str(p), "--api", url + "/", "--out", str(tmp_path / "api")]) == 0
     assert cli.main(["fetch", "--pack", str(p), "--emulate", "--out", str(tmp_path / "emu")]) == 0
-    assert seen == [("/api/v1/studies", {"key": KEY}), ("/api/v1/visualize", {"study_id": "7"})]
+    assert seen == [("/health", {}), ("/api/v1/studies", {"key": KEY}), ("/api/v1/visualize", {"key": KEY})]
     a, b = (pd.read_csv(tmp_path / d / "site_rows.csv") for d in ("api", "emu"))
     pd.testing.assert_frame_equal(a, b, rtol=1e-12)
     ref, emu = (json.loads((tmp_path / d / "data_ref.json").read_text()) for d in ("api", "emu"))
     assert (ref["source"], ref["emulated"], ref["via"]) == ("chronosptm", False, "api")
     assert (ref["author_year"], ref["study_id"], ref["study_name"]) == (KEY, 7, NAME)
+    assert (ref["api_version"], ref["api_mode"], ref["impute"], ref["time_unit"], ref["baseline_time"]) == ("1.1", "local", False, "hours", 0.0)
+    assert (emu["api_version"], emu["impute"], ref["conditions"], ref["errors"]["n_values"]) == (None, False, [], 0)
     assert emu["study_id"] is None and emu["study_name"] is None
     assert "emulation_note" not in ref and ref["times_min"] == [0.0, 15.0, 60.0, 120.0, 180.0]
 
@@ -66,7 +78,7 @@ def test_unknown_key_is_refused_and_no_records_are_read(served):
     _, _, seen, studies, *_, refused = served
     del studies[1]
     refused(f"expected one study with key '{KEY}', ChronosPTM returned 0")
-    assert [path for path, _ in seen] == ["/api/v1/studies"]
+    assert [path for path, _ in seen] == ["/health", "/api/v1/studies"]
 
 
 def test_two_studies_with_the_key_are_refused(served):
@@ -143,7 +155,7 @@ def test_missing_metadata_is_refused(served, reply):
     if reply == "no metadata field":
         del studies[1]["metadata"]
     refused("license: ChronosPTM has None.*doi: .*source: .*baseline_time: .*units: ChronosPTM has None")
-    assert [path for path, _ in seen] == ["/api/v1/studies"]
+    assert [path for path, _ in seen] == ["/health", "/api/v1/studies"]
 
 
 @pytest.mark.parametrize("field", ["license", "doi", "source", "baseline_time", "units"])

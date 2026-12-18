@@ -95,6 +95,9 @@ def load_run(path) -> dict:
 
 def input_table(spec: dict, site_rows: pd.DataFrame, times_min, drive_data=None) -> tuple[pd.DataFrame, np.ndarray]:
     """(the ms.csv table, its time grid): prescribed rows plus the fetched series. `register` rebuilds it to check a bundle."""
+    if "Condition" in site_rows.columns:
+        raise ValueError(f"the fetched study has conditions ({sorted(site_rows.Condition.unique())}): the run spec has no drive "
+                         "per condition yet, so build does not make a multi-condition project")
     run, pres = spec["run"], spec["prescribed"]
     grid, drive = drive_series(pres["drive"], times_min, drive_data)
     # The library reads every ms.csv column on the protein time grid, which is also the drive's. At added drive times the

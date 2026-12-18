@@ -1,5 +1,5 @@
 """Run spec (runs/<id>.toml) + ChronosPTM data -> a PhosKinTime project folder. All model work goes through
-`phoskintime.networkmodel.api`; prescribed (unmeasured) inputs are declared in the spec and written to the inputs."""
+`pktmodels.pkt` (phoskintime's `networkmodel.run.api`); prescribed (unmeasured) inputs are declared in the spec and written to the inputs."""
 from __future__ import annotations
 import json, re, shutil, tomllib
 from pathlib import Path
@@ -11,6 +11,19 @@ from .util import ROOT
 # [fit] observation_model -> the priors file shipped with phoskintime whose units match it (the library refuses other pairs)
 PRIORS = {"linear_fc_mse": "priors_lognormal.toml", "log_fc_gaussian": "priors_likelihood.toml"}
 IC_POLICIES = ("data", "model_defaults")
+# [fit] exports: what a finished run writes after its bundle (phoskintime 0.7.1 run option `exports`, library default
+# "all"). The kit writes "none" unless the spec says otherwise: the COMBINE archive and the web app carry the data, the
+# archive computes a global sensitivity of its own and asks UniProt and EBI OLS over the network.
+EXPORTS = ("standards", "webapp")
+
+
+def exports_setting(spec: dict) -> str:
+    """[fit] exports as the run option: "none" (default), "all", or a comma-separated subset of EXPORTS."""
+    value = str(spec.get("fit", {}).get("exports", "none")).strip().lower()
+    parts = [x.strip() for x in value.split(",")]
+    if value in ("none", "all") or (parts and all(x in EXPORTS for x in parts)):
+        return value
+    raise ValueError(f"[fit] exports must be none, all or a comma-separated subset of {EXPORTS}, got {value!r}")
 
 
 def fit_options(spec: dict) -> dict:
@@ -97,10 +110,9 @@ def input_table(spec: dict, site_rows: pd.DataFrame, times_min, drive_data=None)
 
 
 def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT, drive_data=None) -> Path:
-    from phoskintime.config_loader import shipped_file
-    from phoskintime.networkmodel import api
-    from phoskintime.networkmodel.example import config_text
-    run = spec["run"]; options = fit_options(spec)
+    from pktmodels.pkt import api as _api, config_text, shipped_file
+    api = _api()
+    run = spec["run"]; options = fit_options(spec); exports = exports_setting(spec)
     ms, grid = input_table(spec, site_rows, times_min, drive_data)
     out = Path(out); data = out / "data"; data.mkdir(parents=True, exist_ok=True)
     ms.to_csv(data / "ms.csv", index=False)
@@ -116,6 +128,11 @@ def build_project(spec: dict, site_rows: pd.DataFrame, times_min, out, root=ROOT
         "rna": "", "kinopt": "", "tfopt": "", "mechanism": str(out / mech.name), "output_dir": str(out / "results"),
         "lambda_protein": 0.0, "lambda_rna": 0.0, "lambda_phospho": 1.0, **options,
         "seed": int(spec.get("fit", {}).get("seed", 42)), "n_starts": int(spec.get("fit", {}).get("n_starts", 4))})
+    line = f'exports = "{exports}"'      # the template has no exports line today: add one to [networkmodel]
+    if re.search(r"(?m)^exports\s*=", text):
+        text = re.sub(r"(?m)^exports\s*=.*$", line, text, count=1)
+    else:
+        text = re.sub(r"(?m)^(initial_condition_policy\s*=.*)$", lambda m: f"{m.group(1)}\n{line}", text, count=1)
     for key, times in (("protein", grid), ("phospho_protein", t)):
         text = re.sub(rf"(?m)^{key}\s*=.*$", f"{key} = {list(map(float, times))}", text, count=1)
     (out / "config.toml").write_text(text)

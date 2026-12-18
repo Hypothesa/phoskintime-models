@@ -15,7 +15,7 @@ EMULATED = {"source": "emulated-chronosptm-etl", "emulated": True, "via": "emula
 
 @pytest.fixture
 def repo(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     monkeypatch.setattr(api, "check_bundle", lambda b: types.SimpleNamespace(ok=True, errors=[], warnings=[]))
     root = tmp_path / "repo"; (root / "licences").mkdir(parents=True)
     shutil.copy(ROOT / ".gitignore", root)

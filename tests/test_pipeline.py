@@ -57,7 +57,7 @@ def test_residue_format_enforced(bad):
 
 
 def test_build_passes_library_validation(packed, tmp_path):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     meta = json.loads((packed / "metadata.json").read_text())
     ms, t_min, _ = fetch.to_ms(chronos.emulate_etl(packed), meta["baseline_time"])
     cfg = build.build_project(build.load_run(ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"), ms, t_min, tmp_path / "proj")

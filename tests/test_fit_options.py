@@ -48,7 +48,7 @@ def test_model_defaults_changes_only_the_policy_line(tmp_path, monkeypatch):
 
 
 def test_log_option_writes_the_likelihood_priors_and_passes_validation(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     p = _build(tmp_path, monkeypatch, "log", observation_model="log_fc_gaussian")
     net = _net(p)
     assert (net["observation_model"], net["prior_file"]) == ("log_fc_gaussian", "priors_likelihood.toml")
@@ -71,3 +71,27 @@ def test_logfc_spec_differs_from_the_linear_spec_only_in_run_id_and_observation_
     assert (lin["fit"].pop("observation_model"), log["fit"].pop("observation_model")) == ("linear_fc_mse", "log_fc_gaussian")
     assert lin["run"].pop("id") != log["run"].pop("id")
     assert lin == log
+
+
+def test_exports_default_to_none_and_the_library_reads_it(tmp_path, monkeypatch):
+    """phoskintime 0.7.1 writes every export after a run unless told otherwise; the kit writes exports = "none"."""
+    from pktmodels.pkt import api as _api; api = _api()
+    p = _build(tmp_path, monkeypatch, "plain")
+    assert _net(p)["exports"] == "none"
+    assert api.load_config(p / "config.toml")["exports"] == "none"
+    assert api.validate_inputs(p / "config.toml").ok is True
+
+
+@pytest.mark.parametrize("value", ["all", "standards", "webapp", "standards,webapp"])
+def test_exports_from_the_spec_change_only_that_line(tmp_path, monkeypatch, value):
+    plain = _build(tmp_path, monkeypatch, "plain")
+    p = _build(tmp_path, monkeypatch, "x", exports=value)
+    a, b = ((x / "config.toml").read_text().splitlines() for x in (plain, p))
+    assert [(x, y) for x, y in zip(a, b, strict=True) if x != y] == [('exports = "none"', f'exports = "{value}"')]
+
+
+@pytest.mark.parametrize("bad", ["sbml", "webapp,pdf", ""])
+def test_other_exports_raise_a_clear_error(tmp_path, monkeypatch, bad):
+    with pytest.raises(ValueError, match=r"\[fit\] exports must be"):
+        _build(tmp_path, monkeypatch, "bad", exports=bad)
+    assert not (tmp_path / "bad" / "proj").exists()

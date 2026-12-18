@@ -25,7 +25,7 @@ def measured(spec):
 
 @pytest.fixture
 def reg(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     monkeypatch.setattr(api, "check_bundle", lambda b: types.SimpleNamespace(ok=True, errors=[], warnings=[]))
     root = tmp_path / "root"; (root / "licences").mkdir(parents=True)
     spec = build.load_run(SPEC); spec["run"].update(study_key=KEY, id="r1")
@@ -127,7 +127,7 @@ def test_drive_folder_must_fit_the_spec(tmp_path):
 
 
 def test_cli_builds_a_project_with_a_measured_drive_that_the_library_accepts(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     monkeypatch.setattr(build, "load_run", lambda p, real=build.load_run: measured(real(p)))
     data = _folder(tmp_path / "s", REF, stub.SITES); drive = _folder(tmp_path / "d", DRIVE_REF, DRIVE_ROWS)
     assert cli.main(["build", str(SPEC), str(data), "--drive", str(drive), "--out", str(tmp_path / "proj")]) == 0

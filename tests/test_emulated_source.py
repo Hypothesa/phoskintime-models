@@ -36,7 +36,7 @@ def records_ref(packed, tmp_path):
 @pytest.fixture
 def do_register(tmp_path, monkeypatch):
     """register() into a temporary root with a stub bundle: the library's bundle check is replaced, nothing here is a fit."""
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     monkeypatch.setattr(api, "check_bundle", lambda b: types.SimpleNamespace(ok=True, errors=[], warnings=[]))
     root = tmp_path / "root"; (root / "licences").mkdir(parents=True)
     shutil.copy(ROOT / "licences" / f"{KEY}.toml", root / "licences")

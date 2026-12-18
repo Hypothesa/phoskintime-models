@@ -2,6 +2,8 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
+- Ported to phoskintime 0.7.1 (pinned to develop commit `cb8e9b9` until the release is on PyPI): every import goes through `pktmodels.pkt`, since 0.7.1 moved `networkmodel.api` to `networkmodel.run.api` without aliases. Fits on 0.7.1 end at other values than on 0.7.0 (new sbmlsim solver); runs registered with 0.7.0 are not refitted.
+- `[fit] exports` (default `none`): `build` writes the run option, because 0.7.1 writes every export by default.
 - `register --public` needs an attribution, records read from the API and a bundle without home-folder paths, and writes `DATA_LICENSE.md`. Run card version 3.
 - A measured drive can be used: `[prescribed.drive] kind = "measured"`, fetched as its own study and passed with `--drive`.
 - Docs: design and checklist for taking an open-licence study to public registration; README ecosystem section.

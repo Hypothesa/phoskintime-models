@@ -4,7 +4,7 @@ Series used: Fig. 1, panel D-right, "IL-2 pulse Tregs": pSTAT5 (Y694 of STAT5A) 
 
 ## Run by this kit
 - Curated CSV -> ChronosPTM study pack; pack -> records with the emulated ETL; records -> `ms.csv` rows; run spec -> a project that
-  passes `api.validate_inputs` (phoskintime 0.7.0). The round trip recovers the curated fold changes (rel. 1e-9).
+  passes `api.validate_inputs` (phoskintime 0.7.0, and 0.7.1 since the kit's port). The round trip recovers the curated fold changes (rel. 1e-9).
 - The real chronosptm ETL and `/api/v1/visualize` on SQLite with an invented series (`tests/test_chronos_live.py`, an optional test
   that CI skips).
 - `fetch --api` against a fake local server with invented records (`tests/test_fetch_api.py`).

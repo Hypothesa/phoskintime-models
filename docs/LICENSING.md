@@ -27,7 +27,7 @@ What the tools do with it:
 
 ## Public runs: work in a neutral folder
 
-A bundle records the folders of the project, the config and the installed package. They cannot be removed later, because every
+A bundle records the folders of the project, the config and the installed package, and the path of the Python that ran the fit. They cannot be removed later, because every
 file of a bundle is hashed. So make a public run in a clone that is not under your home folder, with its own environment, and
 build the project there as well:
 

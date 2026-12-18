@@ -145,7 +145,8 @@ def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, sit
 def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechanism_path, run_record=None,
              allow_synthetic=False, visibility="private", root=ROOT, drive_data=None) -> Path:
     """drive_data: (site rows, data_ref) of a measured drive, from build.load_drive."""
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api
+    api = _api()
     bundle = Path(bundle)
     chk = api.check_bundle(bundle)
     if not chk.ok:

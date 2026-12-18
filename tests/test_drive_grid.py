@@ -55,7 +55,7 @@ def test_bad_drive_is_refused_and_nothing_is_written(tmp_path, monkeypatch, driv
 
 
 def test_finer_project_passes_library_validation(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     r = api.validate_inputs(_build(tmp_path, monkeypatch, "v", grid_min=GRID) / "config.toml")
     assert r.ok is True, r.errors
     assert r.counts["ms"]["phospho_values"] == 5
@@ -72,7 +72,7 @@ def test_scenario_specs_differ_from_the_linear_spec_only_in_id_and_drive(name, k
 
 @pytest.mark.parametrize("name, k", SCENARIOS.items())
 def test_library_drive_stays_within_0p01_of_the_exponential(name, k):
-    from phoskintime.networkmodel.kinase_drive import KinaseDrive
+    from pktmodels.pkt import kinase_drive; KinaseDrive = kinase_drive()
     d = build.load_run(SPEC.with_name(f"vujanac2026_treg_il2_pulse_{name}.toml"))["prescribed"]["drive"]
     grid, values = build.drive_series(d, TIMES)
     drive = KinaseDrive(grid, np.maximum(values, 1e-6)[None], "hold", 60.0)      # the library floors the drive at 1e-6

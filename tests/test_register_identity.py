@@ -12,7 +12,7 @@ REF = {"source": "chronosptm", "emulated": False, "via": "api", "author_year": K
 
 @pytest.fixture
 def trio(tmp_path, monkeypatch):
-    from phoskintime.networkmodel import api
+    from pktmodels.pkt import api as _api; api = _api()
     monkeypatch.setattr(api, "check_bundle", lambda b: types.SimpleNamespace(ok=True, errors=[], warnings=[]))
     root = tmp_path / "root"; (root / "licences").mkdir(parents=True)
     shutil.copy(ROOT / "licences" / f"{KEY}.toml", root / "licences")

@@ -10,12 +10,13 @@
 
 Real records: `pkt-models fetch --pack PACK --api URL --out DIR`. The study is found by the pack's study key through `/api/v1/studies?key=`, which returns only studies stored as `<KEY>` or `<KEY>: description`; there is no numeric id to type. The fetch is refused, and nothing is written, unless exactly one study comes back, its name, `disease_doid`, `condition`, licence, DOI, source, baseline time and units equal the pack's (a missing one counts as a mismatch), and its records have the pack's proteins, sites and times. It needs a ChronosPTM with that endpoint (commit `3e218a9` or later). Values are not compared, so compare the fetched series with the pack's emulated one before building. Emulated records are for local checks and method work; a run meant to last should be refitted from real ones.
 
-**5. Build** (`pkt-models build`). `runs/<id>.toml` + fetched rows -> a PhosKinTime project (config, inputs, mechanism copy). Every library call goes through `phoskintime.networkmodel.api`. Give `--out` as an absolute path (GAPS P-5). Optional keys of the run spec:
+**5. Build** (`pkt-models build`). `runs/<id>.toml` + fetched rows -> a PhosKinTime project (config, inputs, mechanism copy). Every library call goes through `pktmodels.pkt`, the one module that imports phoskintime (its `networkmodel.run.api` since 0.7.1). Give `--out` as an absolute path (GAPS P-5). Optional keys of the run spec:
 
 | key | values | note |
 |---|---|---|
 | `[fit] observation_model` | `linear_fc_mse` (default), `log_fc_gaussian` | the matching priors file is chosen with it |
 | `[fit] initial_condition_policy` | `data` (default), `model_defaults` | `data` caps the fold change at about 3.3 for one site (GAPS P-1); either start is an assumption |
+| `[fit] exports` | `none` (default), `all`, or a comma list of `standards`, `webapp` | what a run writes after its bundle; the library's own default is `all` (GAPS P-10) |
 | `[prescribed.drive] grid_min` | extra drive times in minutes, e.g. `[0, 5, 10, 30]` | the drive only; data rows stay blank there. A blank *drive* value would silently become 1 (GAPS P-3) |
 
 A drive that was **measured** is data, so it comes from ChronosPTM as a study of its own, with its own key, pack and licence record:

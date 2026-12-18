@@ -16,7 +16,7 @@ Repos: **phoskintime** (library) and **phoskintime-vis** (viewer) are published 
 
 ## Commands
 `pkt-models pack | fetch | build | register [--public] | export-public | index | verify`; `pytest`.
-Python 3.14 only (phoskintime 0.7.1, pinned to a develop commit until it is on PyPI; import it only through `src/pktmodels/pkt.py`). The optional ETL parity test needs a chronosptm checkout and pandas<3.
+Python 3.14 only (phoskintime==0.7.1 from PyPI; import it only through `src/pktmodels/pkt.py`). The optional ETL parity test needs a chronosptm checkout and pandas<3.
 
 ## Where things are
 `docs/FLOW.md` (the flow), `docs/CONTRACTS.md` (agreement rules), `docs/GAPS.md` (chronosptm issues), `.claude/skills/` (procedures).

@@ -938,7 +938,7 @@ sdist = { url = "https://files.pythonhosted.org/packages/05/bb/b22e661b6ec3fa8e8
 [[package]]
 name = "phoskintime"
 version = "0.7.1"
-source = { git = "https://github.com/bibymaths/phoskintime.git?rev=cb8e9b9c021e985e3491366a8133128270eb6903#cb8e9b9c021e985e3491366a8133128270eb6903" }
+source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "h5py" },
     { name = "jinja2" },
@@ -974,6 +974,10 @@ dependencies = [
     { name = "xlsxwriter" },
     { name = "zeus-mcmc" },
 ]
+sdist = { url = "https://files.pythonhosted.org/packages/94/83/6162ef998424ed50d7c5d7a64761d81bfb183d7a5339958df8f1dabdde7c/phoskintime-0.7.1.tar.gz", hash = "sha256:92bed65c364e52cf0540f21e1ea5ee993b6aeea8de588d8d7ab903c756057895", size = 1491173, upload-time = "2026-12-18T23:42:19.782Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/86/93/52215b42a5df1ca2d1b88631ebd0359dde12c609330f09ea2078ce19a6a6/phoskintime-0.7.1-py3-none-any.whl", hash = "sha256:c56f05b8eed6921767ed147cc2db49a8cfb305d59194d017f8128178c576ff96", size = 1279829, upload-time = "2026-12-18T23:42:18.225Z" },
+]
 
 [[package]]
 name = "phoskintime-models"
@@ -997,7 +1001,7 @@ docs = [
 [package.metadata]
 requires-dist = [
     { name = "pandas" },
-    { name = "phoskintime", git = "https://github.com/bibymaths/phoskintime.git?rev=cb8e9b9c021e985e3491366a8133128270eb6903" },
+    { name = "phoskintime", specifier = "==0.7.1" },
     { name = "pytest", marker = "extra == 'dev'" },
 ]
 provides-extras = ["dev"]

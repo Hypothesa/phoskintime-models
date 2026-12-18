@@ -3,7 +3,7 @@ All notable changes are listed here, newest first.
 
 ## [Unreleased]
 
-## [0.1.0] - RELEASE-DATE
+## [0.1.0] - 2026-12-19
 
 First release. No model is registered publicly: `models/` holds no run, and the one fitted run (Vujanac et al. 2026,
 fitted under an assumed drive) is registered privately and stays out of git. Works with phoskintime 0.7.1, ChronosPTM
@@ -43,5 +43,5 @@ API 1.1 and phoskintime-vis 0.4.0 (see the release notes for what was run agains
 
 ### Known limits
 - `build` refuses a study with conditions: the run spec has no drive per condition yet.
-- phoskintime limits worked around and listed in `docs/GAPS.md` (P-1 to P-10), among them the fixed starting fraction
-  under `initial_condition_policy = "data"` and a blank drive value read as 1.
+- phoskintime limits worked around and listed in `docs/GAPS.md` (P-1 to P-10). phoskintime 0.7.1 adds config keys for
+  the starting fraction (`max_pho_frac`) and for relative paths in a bundle (`portable_paths`); the kit sets neither yet.

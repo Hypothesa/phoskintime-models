@@ -20,8 +20,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 requires-python = "==3.14.*"        # phoskintime 0.7.x requires exactly 3.14
-# phoskintime 0.7.1 is not on PyPI yet: pinned to a develop commit. Replace with "phoskintime==0.7.1" once it is released.
-dependencies = ["phoskintime @ git+https://github.com/bibymaths/phoskintime.git@cb8e9b9c021e985e3491366a8133128270eb6903", "pandas"]
+dependencies = ["phoskintime==0.7.1", "pandas"]
 
 [project.urls]
 Homepage = "https://github.com/bibymaths/phoskintime-models"
@@ -37,9 +36,6 @@ docs = ["zensical==0.1.6"]      # documentation site only; not needed to use the
 
 [project.scripts]
 pkt-models = "pktmodels.cli:main"
-
-[tool.hatch.metadata]
-allow-direct-references = true      # the git pin above
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/pktmodels"]

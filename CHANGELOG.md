@@ -2,21 +2,46 @@
 All notable changes are listed here, newest first.
 
 ## [Unreleased]
-- Docs: design for publishing a registered model as a repository of its own (`docs/MODEL_REPOS.md`).
-- In agreement with ChronosPTM API 1.1 (chronosptm `da033c8`): `fetch --api` checks `/health` for 1.1, compares the study's `key`, `baseline_time`, `time_unit`, `impute`, `redistribute` and `conditions` with the pack, reads `/visualize?key=` and refuses records of another study; converts seconds, minutes, hours and days; writes `errors.csv` and, for a study with conditions, a `Condition` column and `conditions.csv` (PhosKinTime's names). `pack` writes `"impute": false` and maps `error`, `error_type` and `n`. `build` refuses a study with conditions until the run spec has a drive per condition.
-- Ported to phoskintime 0.7.1 (pinned to develop commit `cb8e9b9` until the release is on PyPI): every import goes through `pktmodels.pkt`, since 0.7.1 moved `networkmodel.api` to `networkmodel.run.api` without aliases. Fits on 0.7.1 end at other values than on 0.7.0 (new sbmlsim solver); runs registered with 0.7.0 are not refitted.
-- `[fit] exports` (default `none`): `build` writes the run option, because 0.7.1 writes every export by default.
-- `register --public` needs an attribution, records read from the API and a bundle without home-folder paths, and writes `DATA_LICENSE.md`. Run card version 3.
-- A measured drive can be used: `[prescribed.drive] kind = "measured"`, fetched as its own study and passed with `--drive`.
-- Docs: design and checklist for taking an open-licence study to public registration; README ecosystem section.
-- `fetch --api` uses ChronosPTM's exact lookup `/api/v1/studies?key=` and compares licence, DOI, source, baseline time and units with the pack.
-- `fetch --api` finds the study by its key and refuses one that does not match the pack; `--study-id` is removed.
-- Public-repository hardening: public-safety check, pre-commit hooks, CodeQL, dependency review, rulesets, community files.
-- Documentation site and brand marks.
-- `pack` refuses repeated times.
-- Private runs are registered under `private/models/`, public ones under `models/`; `verify` covers both.
-- Run card (version 2): data source, assumed drive, observation model, starting-fraction policy.
-- Run spec: `observation_model`, `initial_condition_policy`, `grid_min`.
-- Emulated records are labelled and cannot be registered as public.
-- CI installs from `uv.lock`.
-- Repository created with community-standards files.
+
+## [0.1.0] - RELEASE-DATE
+
+First release. No model is registered publicly: `models/` holds no run, and the one fitted run (Vujanac et al. 2026,
+fitted under an assumed drive) is registered privately and stays out of git. Works with phoskintime 0.7.1, ChronosPTM
+API 1.1 and phoskintime-vis 0.4.0 (see the release notes for what was run against each).
+
+### Added
+- `pkt-models pack`: a curated long-format CSV becomes a ChronosPTM study pack. One value per time (repeated times are
+  refused); writes ChronosPTM's API 1.1 options: `time_unit`, `baseline_time`, `"impute": false`, `redistribute`, and
+  `error_type`, `error_mapping`, `n_mapping` from the curated `error`, `error_type` and `n`.
+- `pkt-models fetch --api`: needs ChronosPTM API 1.1 (`/health`); finds the study by key (`/api/v1/studies?key=`),
+  compares name, disease, condition, licence, DOI, source, baseline time, units, `key`, `time_unit`, `impute`,
+  `redistribute` and `conditions` with the pack, reads `/visualize?key=` and refuses records of another study or other
+  sites, conditions or times. Converts seconds, minutes, hours and days to minutes; refuses imputed values. Writes
+  `errors.csv` and, for a study with conditions, a `Condition` column and `conditions.csv` with PhosKinTime's names.
+  `--emulate` runs the documented ETL offline and labels the result as emulated.
+- `pkt-models build`: run spec and fetched series become a PhosKinTime project; prescribed inputs (drive, pool) are
+  declared in the spec. Run-spec keys `[fit] observation_model`, `initial_condition_policy`, `exports` (default `none`)
+  and `[prescribed.drive] grid_min`; a measured drive (`kind = "measured"`, `--drive`) fetched as its own study.
+- `pkt-models register`: a bundle that passes `check_bundle` and belongs to the spec and the data is registered with a
+  run card (version 3), privately under `private/models/` or, with `--public`, under `models/`. `--public` needs a
+  licence record that allows redistribution, an attribution, records read from the API and a bundle without home-folder
+  paths, and writes `DATA_LICENSE.md`. Synthetic and emulated bundles are refused for public use.
+- `pkt-models export-public`, `index`, `verify` (CI checks every registered run and licence record).
+- Licence records (`licences/<key>.toml`), a public-safety check and pre-commit hooks that keep papers, data and
+  `private/` out of git.
+- The kit works on the registry it is run in: `PKT_MODELS_ROOT`, else the nearest folder with `runs/` and `licences/`
+  at or above the working folder, else the clone. So it can be installed from PyPI.
+- Release workflow on a `v*` tag: `tools/check_release.py`, tests, build, a smoke test of the installed wheel, the GitHub
+  release, and PyPI by trusted publishing. `.zenodo.json` for Zenodo; ORCID in `CITATION.cff`.
+- Documentation site: flow, contracts, licensing, open-licence study checklist, model repositories (design), gaps,
+  worked example, viewing a run.
+
+### Changed
+- phoskintime 0.7.1: every import goes through `pktmodels.pkt` (0.7.1 moved `networkmodel.api` to
+  `networkmodel.run.api` without aliases). Fits on 0.7.1 end at other values than on 0.7.0 (new sbmlsim solver).
+- `fetch --api` no longer takes `--study-id`.
+
+### Known limits
+- `build` refuses a study with conditions: the run spec has no drive per condition yet.
+- phoskintime limits worked around and listed in `docs/GAPS.md` (P-1 to P-10), among them the fixed starting fraction
+  under `initial_condition_policy = "data"` and a blank drive value read as 1.

@@ -6,6 +6,7 @@ abstract: "Tools that tie a fitted PhosKinTime model to its data, run spec and l
 authors:
   - family-names: "Mishra"
     given-names: "Abhinav"
+    orcid: "https://orcid.org/0009-0005-3179-7408"
 repository-code: "https://github.com/bibymaths/phoskintime-models"
 license: BSD-3-Clause
 version: 0.1.0

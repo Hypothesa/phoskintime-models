@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/assets/brand/wordmark-dark.svg">
-    <img alt="PhosKinTime Models" src="docs/assets/brand/wordmark-light.svg" width="620">
+    <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/bibymaths/phoskintime-models/main/docs/assets/brand/wordmark-dark.svg">
+    <img alt="PhosKinTime Models" src="https://raw.githubusercontent.com/bibymaths/phoskintime-models/main/docs/assets/brand/wordmark-light.svg" width="620">
   </picture>
 </p>
 
@@ -54,10 +54,20 @@ Study data stay under their publishers' licences; the code licence of a reposito
 
 ## Use
 
+From a clone (the registry is the clone itself):
+
 ```bash
 uv sync --locked --extra dev      # Python 3.14, versions from uv.lock
 uv run pytest -q
 uv run pkt-models verify
+```
+
+Installed from PyPI (from release 0.1.0), the kit works on the registry it is run in: the nearest folder at or above the
+working folder that has `runs/` and `licences/`, or the folder named by `PKT_MODELS_ROOT`:
+
+```bash
+pip install phoskintime-models    # Python 3.14
+cd my-registry && pkt-models verify
 ```
 
 If a fit stops with `cannot allocate memory in static TLS block`, start it with this setting (glibc, Linux):

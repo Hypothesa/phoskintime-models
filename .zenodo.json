@@ -1,0 +1,46 @@
+{
+  "title": "phoskintime-models: fitted PhosKinTime models tied to their ChronosPTM data, run spec and licence",
+  "description": "phoskintime-models is research software (the pkt-models kit) that ties a fitted PhosKinTime model to the ChronosPTM time series it was fitted to, to its run spec and to the licence of its data: study packs, a checked fetch from ChronosPTM, PhosKinTime projects, run cards and a licence gate for public registration. This record is for the software. It contains no study data and no registered model.",
+  "upload_type": "software",
+  "version": "0.1.0",
+  "access_right": "open",
+  "license": "BSD-3-Clause",
+  "language": "eng",
+  "creators": [
+    {
+      "name": "Mishra, Abhinav",
+      "orcid": "0009-0005-3179-7408"
+    }
+  ],
+  "keywords": [
+    "phosphorylation",
+    "kinetics",
+    "ODE modeling",
+    "model registry",
+    "provenance",
+    "data licensing",
+    "systems biology",
+    "time-series",
+    "Python"
+  ],
+  "related_identifiers": [
+    {
+      "relation": "isSupplementTo",
+      "identifier": "https://github.com/bibymaths/phoskintime-models",
+      "resource_type": "software",
+      "scheme": "url"
+    },
+    {
+      "relation": "isDocumentedBy",
+      "identifier": "https://bibymaths.github.io/phoskintime-models",
+      "resource_type": "publication-softwaredocumentation",
+      "scheme": "url"
+    },
+    {
+      "relation": "requires",
+      "identifier": "https://github.com/bibymaths/phoskintime",
+      "resource_type": "software",
+      "scheme": "url"
+    }
+  ]
+}

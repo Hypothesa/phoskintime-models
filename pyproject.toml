@@ -7,9 +7,27 @@ name = "phoskintime-models"
 version = "0.1.0"
 description = "Fitted PhosKinTime models, each tied to the chronosptm data it was fitted to: registry, run cards, bundles."
 readme = "README.md"
+license = "BSD-3-Clause"
+license-files = ["LICENSE"]
+authors = [{ name = "Abhinav Mishra" }]
+keywords = ["phosphorylation", "kinetics", "ODE modeling", "model registry", "provenance", "systems biology"]
+classifiers = [
+    "Development Status :: 3 - Alpha",
+    "Intended Audience :: Science/Research",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Scientific/Engineering :: Bio-Informatics",
+]
 requires-python = "==3.14.*"        # phoskintime 0.7.x requires exactly 3.14
 # phoskintime 0.7.1 is not on PyPI yet: pinned to a develop commit. Replace with "phoskintime==0.7.1" once it is released.
 dependencies = ["phoskintime @ git+https://github.com/bibymaths/phoskintime.git@cb8e9b9c021e985e3491366a8133128270eb6903", "pandas"]
+
+[project.urls]
+Homepage = "https://github.com/bibymaths/phoskintime-models"
+Documentation = "https://bibymaths.github.io/phoskintime-models/"
+Changelog = "https://github.com/bibymaths/phoskintime-models/blob/main/CHANGELOG.md"
+Issues = "https://github.com/bibymaths/phoskintime-models/issues"
 
 [project.optional-dependencies]
 dev = ["pytest"]

@@ -78,3 +78,46 @@ gh repo edit $R --homepage https://bibymaths.github.io/phoskintime-models/
 ```bash
 uvx pre-commit install
 ```
+
+## Release
+
+A `v*` tag cannot be moved or deleted once pushed (the tag ruleset above). Release only from `main`, after its CI has passed.
+Pushing the tag starts `.github/workflows/release.yml`: release check, tests, build, smoke test of the installed wheel, the
+GitHub release, then PyPI.
+
+**Once, before the first release** (web pages, as the owner):
+
+- PyPI → *Your projects* → *Publishing* → add a pending trusted publisher: project `phoskintime-models`, owner
+  `bibymaths`, repository `phoskintime-models`, workflow `release.yml`, environment `pypi`.
+- GitHub → *Settings* → *Environments* → new environment `pypi`; under *Deployment branches and tags* allow only tags `v*`.
+- Zenodo → *GitHub* → switch the repository on. Each GitHub release then gets a DOI; `.zenodo.json` holds the metadata.
+
+1. **Pin a released phoskintime.** In `pyproject.toml` replace the git pin with `phoskintime==0.7.1` (and remove
+   `[tool.hatch.metadata] allow-direct-references`) once 0.7.1 is on PyPI, then `uv lock` and run the tests.
+2. **Set the date.** Replace `RELEASE-DATE` in `CHANGELOG.md` with the day of the tag (`YYYY-MM-DD`), and add
+   `date-released: YYYY-MM-DD` to `CITATION.cff`. Version 0.1.0 is already in `pyproject.toml`,
+   `src/pktmodels/__init__.py` and `CITATION.cff`.
+3. **Check, on the merged `main`** (the workflow runs the same release check first and stops on any problem):
+
+```bash
+git switch main && git pull
+python3 tools/check_release.py v0.1.0
+GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000 uv run --locked --extra dev pytest -q
+uv run --locked pkt-models verify
+python3 tools/check_public_safe.py
+```
+
+4. **Tag** (an annotated tag; use `-s` instead of `-a` if you sign with a key). The workflow creates the release, with
+   `release-notes/v0.1.0.md` as its text, and publishes to PyPI:
+
+```bash
+git tag -a v0.1.0 -m "phoskintime-models 0.1.0"
+git push origin v0.1.0
+gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
+```
+
+5. **Afterwards:** add the Zenodo DOI to `README.md` and `CITATION.cff` (`doi:`) in a pull request.
+
+A release attaches no bundle and no data: the built files and the source archives hold only tracked files, which the
+public-safety check covers. If the workflow stops after the tag, fix the cause on `main` and release a new patch version:
+the tag cannot be moved.

@@ -6,6 +6,7 @@
 </p>
 
 [![ci](https://github.com/bibymaths/phoskintime-models/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/bibymaths/phoskintime-models/actions/workflows/ci.yml)
+[![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.25401334.svg)](https://doi.org/10.5281/zenodo.25401334)
 [![licence: BSD-3-Clause](https://img.shields.io/badge/licence-BSD--3--Clause-1f2a44)](https://github.com/bibymaths/phoskintime-models/blob/main/LICENSE)
 
 <!-- --8<-- [start:body] -->
@@ -103,5 +104,7 @@ for the pack's study key and refuses a study that does not match the pack. `data
 Read [CONTRIBUTING](https://github.com/bibymaths/phoskintime-models/blob/main/CONTRIBUTING.md) before opening a pull request: no real
 or paper-derived data, ever. Report vulnerabilities privately as described in
 [SECURITY](https://github.com/bibymaths/phoskintime-models/blob/main/SECURITY.md). To cite the software, use
-[CITATION.cff](https://github.com/bibymaths/phoskintime-models/blob/main/CITATION.cff).
+[CITATION.cff](https://github.com/bibymaths/phoskintime-models/blob/main/CITATION.cff) or the Zenodo DOI
+[10.5281/zenodo.25401334](https://doi.org/10.5281/zenodo.25401334) (all versions; version 0.1.0 is
+[10.5281/zenodo.25401335](https://doi.org/10.5281/zenodo.25401335)).
 <!-- --8<-- [end:body] -->

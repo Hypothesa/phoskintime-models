@@ -116,7 +116,9 @@ git push origin v0.1.0
 gh run watch "$(gh run list --workflow release.yml --limit 1 --json databaseId --jq '.[0].databaseId')"
 ```
 
-5. **Afterwards:** add the Zenodo DOI to `README.md` and `CITATION.cff` (`doi:`) in a pull request.
+5. **Afterwards:** add the new version's Zenodo DOI to the `identifiers` in `CITATION.cff` in a pull request. The
+   concept DOI (`10.5281/zenodo.25401334`, all versions; in `doi:` and the README badge) stays the same. Do not put a DOI
+   in `.zenodo.json`: Zenodo assigns one to each version.
 
 A release attaches no bundle and no data: the built files and the source archives hold only tracked files, which the
 public-safety check covers. If the workflow stops after the tag, fix the cause on `main` and release a new patch version:

@@ -28,12 +28,13 @@ contains its input series, so one is published only where `licences/<study>.toml
 
 ## Ecosystem
 
-Four repositories take a published time course to a fitted model that can be opened and checked:
+These repositories take a published time course to a fitted model that can be opened and checked:
 
 | repository | role |
 |---|---|
 | [chronosptm](https://github.com/bibymaths/chronosptm) | data service: stores curated PTM time series with their source and licence, and serves them over an API |
 | [phoskintime](https://github.com/bibymaths/phoskintime) | modelling library: builds a model, fits it and writes a run bundle |
+| [phoskintime-ude](https://github.com/bibymaths/phoskintime-ude) | finds what a fitted model misses, with its parameters frozen |
 | [phoskintime-models](https://github.com/bibymaths/phoskintime-models) | the `pkt-models` kit that connects the others, and the register of fitted models |
 | [phoskintime-vis](https://github.com/BioVisForge/phoskintime-vis) | offline viewer for run bundles |
 

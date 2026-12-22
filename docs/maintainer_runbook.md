@@ -102,7 +102,7 @@ GitHub release, then PyPI.
 ```bash
 git switch main && git pull
 python3 tools/check_release.py v0.1.0
-GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000 uv run --locked --extra dev pytest -q
+uv run --locked --extra dev pytest -q
 uv run --locked pkt-models verify
 python3 tools/check_public_safe.py
 ```

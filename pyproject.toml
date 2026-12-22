@@ -20,7 +20,7 @@ classifiers = [
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
 requires-python = "==3.14.*"        # phoskintime 0.7.x requires exactly 3.14
-dependencies = ["phoskintime==0.7.1", "pandas"]
+dependencies = ["phoskintime==0.7.2", "pandas", "openpyxl", "tomlkit", "ptmweave>=0.3.0"]
 
 [project.urls]
 Homepage = "https://github.com/bibymaths/phoskintime-models"
@@ -29,7 +29,7 @@ Changelog = "https://github.com/bibymaths/phoskintime-models/blob/main/CHANGELOG
 Issues = "https://github.com/bibymaths/phoskintime-models/issues"
 
 [project.optional-dependencies]
-dev = ["pytest"]
+dev = ["pytest", "nbclient", "ipykernel"]     # the last two run the guide's notebook
 
 [dependency-groups]
 docs = ["zensical==0.1.6"]      # documentation site only; not needed to use the kit

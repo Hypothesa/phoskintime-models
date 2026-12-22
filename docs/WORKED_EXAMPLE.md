@@ -1,25 +1,47 @@
-# Worked example: Vujanac et al. 2026 (Sci. Signal. 19, eaeb3869, DOI 10.1126/scisignal.aeb3869)
+# Worked example (invented)
 
-Series used: Fig. 1, panel D-right, "IL-2 pulse Tregs": pSTAT5 (Y694 of STAT5A) MFI at 0, 0.25, 1, 2, 3 h. Values are digitized by eye from the figure (the reading error is recorded with the private data) unless the CSV says `exact`.
+Everything in `examples/study_demo/` is invented: the protein, the site, the numbers, the network. It shows the registry's path, from a
+curated series to a private registration. To learn modelling with the ecosystem, start with [the guide](guide/index.md).
 
-## Run by this kit
-- Curated CSV -> ChronosPTM study pack; pack -> records with the emulated ETL; records -> `ms.csv` rows; run spec -> a project that
-  passes `api.validate_inputs` (phoskintime 0.7.0, and 0.7.1 since the kit's port). The round trip recovers the curated fold changes (rel. 1e-9).
-- The real chronosptm ETL and `/api/v1/visualize` on SQLite with an invented series (`tests/test_chronos_live.py`, an optional test
-  that CI skips).
-- `fetch --api` against a fake local server with invented records (`tests/test_fetch_api.py`).
-- SBML compile, fits, `make_bundle` and `check_bundle`, on the owner's machine, from **emulated** records. These runs are private and
-  are not in this repository.
-- Opening invented bundles in phoskintime-vis and the phoskintime app ([VIEWING_A_RUN](VIEWING_A_RUN.md)).
+```bash
+python examples/study_demo/example.py                      # 1. pack, emulated fetch, build, `study check`
+phoskintime study run FOLDER --output-dir RUN              # 2. the fit: the command step 1 prints
+python examples/study_demo/example.py register BUNDLE      # 3. private registration of the run's .pkt.zip
+```
 
-## NOT run
-- Ingest into a real ChronosPTM, and a fit from records that a real ChronosPTM served.
-- `register` on a real bundle. **No model is registered; `models/` holds only a mechanism file.**
+It writes under `work/example/` (gitignored), which is its own registry, so nothing reaches the real one.
 
-## Modelling caveats that carry into the run card
-- The receptor drive `IL2R` is a placeholder (`exp(-0.02 t)`), not data. A single-site series with a prescribed drive and a conserved pool is weakly identifiable; do not read parameter values as findings.
-- With `fc_start` and the t=0 origin point (unlabelled in the figure), the series reaches a large fold change, which dominates a linear-FC MSE; consider `log_fc_gaussian`.
-- Digitized, not exact; `redistribute` is false and the licence record forbids publishing: keep the paper and supplement out of git.
+| file | what it is |
+|---|---|
+| `series.csv` | the curated series, long format |
+| `spec.toml` | the run spec: network, assumed drive, fit settings |
+| `mechanism.toml` | the mechanism, format `phoskintime-mechanism/2` |
+| `example.py` | the steps, through the same functions the CLI uses |
 
-## Licence
-The CI tests use an invented series (`tests/fixtures/synthetic_series.csv`). The real Vujanac series is in `private/` (gitignored) and its licence record forbids publishing until you decide (docs/LICENSING.md).
+The network has a second kinase with no data and no drive: `build` prints that phoskintime leaves it out, and the run card lists it.
+
+## What was run (2026-12-23, invented data, phoskintime 0.7.2 and ptmweave 0.3.0 from PyPI)
+
+Build and `study check`; the fit (4 of 4 starts converged); private registration.
+
+## Old builder against study folder (invented data, 2026-12-23)
+
+Same series, drive and seed; the format-1 distributive file on 0.7.1 (`build --legacy`), format 2 on 0.7.2.
+
+| | 0.7.1, `--legacy` | 0.7.2 study |
+|---|---|---|
+| starting state | `data` | `per_layer` |
+| converged starts | 2 of 4 | 4 of 4 |
+| objective (not comparable between versions) | 0.0062 | 0.0124 |
+| phospho RMSE, 4 points after t = 0 | 0.058 | 0.088 |
+
+The fitted rates differ by up to about tenfold on these few points. The versions differ in starting state and priors, so this does not
+say that one is right. `--legacy` goes away with the next release.
+
+## Not run
+
+A fit on a network from real databases beyond a probe with invented values, anything public, and any real study.
+
+## Real runs
+
+One study has been fitted by the owner with phoskintime 0.7.1 and registered privately (`private/models/`, not in git). It is a record of that run, not an example. No model is registered publicly.

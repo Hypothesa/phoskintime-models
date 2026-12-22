@@ -1,0 +1,23 @@
+# INVENTED EXAMPLE: the proteins, the site, the numbers and the network do not exist. It shows the files, not biology.
+[run]
+id = "study_demo_v1"
+study_key = "Synthetic2026_demo"
+kinase = "K00001"
+
+[model]
+mechanism = "mechanism.toml"
+
+[network]
+path = "network"        # a real study uses: sources = ["omnipath"], min_evidence = "curated", expand = "upstream:1"
+
+[prescribed]
+protein_pool = "conserved"
+[prescribed.drive]
+kind = "exp_decay"
+k_per_min = 0.02
+grid_min = [5, 30]
+note = "ASSUMPTION (invented example): the kinase activity was not measured"
+
+[fit]
+seed = 42
+n_starts = 4

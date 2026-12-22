@@ -1,0 +1,6 @@
+source_doi,source_figure,source_panel,series_label,readout,units,time_h,value,error,error_type,digitization_uncertainty_abs,data_origin
+10.0000/synthetic,Fig. 0,A,invented series,pSITE MFI,arbitrary units (invented),0,100,,,0,invented
+10.0000/synthetic,Fig. 0,A,invented series,pSITE MFI,arbitrary units (invented),0.25,260,,,0,invented
+10.0000/synthetic,Fig. 0,A,invented series,pSITE MFI,arbitrary units (invented),1,220,,,0,invented
+10.0000/synthetic,Fig. 0,A,invented series,pSITE MFI,arbitrary units (invented),2,170,,,0,invented
+10.0000/synthetic,Fig. 0,A,invented series,pSITE MFI,arbitrary units (invented),3,140,,,0,invented

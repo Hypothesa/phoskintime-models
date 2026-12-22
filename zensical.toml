@@ -14,6 +14,17 @@ use_directory_urls = true
 extra_css = ["stylesheets/brand.css"]
 nav = [
   { "Home" = "index.md" },
+  { "Guide" = [
+    "guide/index.md",
+    { "From a paper to results" = "guide/paper.md" },
+    { "Data" = "guide/data.md" },
+    { "Network" = "guide/network.md" },
+    { "Mechanism" = "guide/mechanism.md" },
+    { "Fit" = "guide/fit.md" },
+    { "Results" = "guide/results.md" },
+    { "Predict and plan" = "guide/predict.md" },
+    { "What it cannot tell you" = "guide/limits.md" },
+  ] },
   { "Flow" = "FLOW.md" },
   { "Contracts" = "CONTRACTS.md" },
   { "Licensing" = "LICENSING.md" },
@@ -22,6 +33,7 @@ nav = [
   { "Gaps" = "GAPS.md" },
   { "Worked example" = "WORKED_EXAMPLE.md" },
   { "Viewing a run" = "VIEWING_A_RUN.md" },
+  { "Scaling out (note)" = "SCALING.md" },
   { "Maintainer runbook" = "maintainer_runbook.md" },
 ]
 

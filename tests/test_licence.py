@@ -37,11 +37,9 @@ def test_redistribute_needs_open_licence(tmp_path):
     with pytest.raises(licence.LicenceError, match="open licence"):
         licence.load("S_2", tmp_path)
 
-
-def test_public_registration_refused_for_restricted_study(tmp_path):
-    from pktmodels import build
-    spec = build.load_run(ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml")
-    b = tmp_path / "x.pkt.zip"; b.write_bytes(b"x")
-    with pytest.raises(Exception):      # the bundle check or the licence gate stops it; neither lets it through
-        register.register(b, spec, {}, site_rows=None, spec_path=ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml",
-                          mechanism_path=ROOT / "models" / "stat5_pulse.toml", visibility="public", root=ROOT)
+def test_public_registration_refused_for_restricted_study(tmp_path, monkeypatch):
+    from tests import studykit as S
+    k = S.kit(tmp_path, monkeypatch)
+    (k.root / "licences" / "Closed.toml").write_text('doi = "10.0000/x"\nlicense = "AAAS-exclusive"\nredistribute_data = false\n'
+                                                     'numeric_values_ok = true\nattribution = "invented"\n')
+    k.refused(licence.LicenceError, "does not allow", s=S.spec(run={"study_key": "Closed"}), key="Closed", visibility="public")

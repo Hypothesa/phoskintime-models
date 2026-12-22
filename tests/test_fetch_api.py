@@ -3,6 +3,8 @@
 import json, threading, urllib.parse
 from http.server import BaseHTTPRequestHandler, HTTPServer
 import pandas as pd, pytest
+from tests.studykit import mapper
+from pktmodels import weave
 from pktmodels import chronos, cli, pack
 from pktmodels.util import ROOT
 
@@ -21,6 +23,11 @@ def study(i, p, **kw):
 def served_records(s, recs):
     """The records as /visualize serves them for study `s`: with its id and key."""
     return [{**r, "study_id": s["id"], "study_key": s["key"]} for r in recs]
+
+
+@pytest.fixture(autouse=True)
+def no_ptmweave(monkeypatch):
+    monkeypatch.setattr(weave, "mapper", lambda *a: mapper)
 
 
 @pytest.fixture
@@ -43,6 +50,10 @@ def served(tmp_path):
             else:
                 hit = [s for s in studies if s["key"] == q["key"]]
                 reply = served_records(hit[0], records.get(hit[0]["id"], [])) if len(hit) == 1 else []
+                if u.path == "/api/v1/records":          # API 1.2: other field names, every replicate
+                    reply = [{**r, "protein": r["uniprot_id"], "gene": r["gene_name"], "residue": r["residue"][0],
+                              "position": int(r["residue"][1:]), "ptm": "phospho", "time": r["time_value"], "value": r["log2fc"],
+                              "condition": r["condition_id"], "replicate": "1", "entity_kind": "ptm_site"} for r in reply]
             body = json.dumps(reply).encode()
             self.send_response(200); self.send_header("Content-Type", "application/json"); self.end_headers(); self.wfile.write(body)
 
@@ -63,7 +74,7 @@ def test_study_is_found_by_key_and_gives_the_emulated_rows_with_a_real_source(se
     assert cli.main(["fetch", "--pack", str(p), "--api", url + "/", "--out", str(tmp_path / "api")]) == 0
     assert cli.main(["fetch", "--pack", str(p), "--emulate", "--out", str(tmp_path / "emu")]) == 0
     assert seen == [("/health", {}), ("/api/v1/studies", {"key": KEY}), ("/api/v1/visualize", {"key": KEY})]
-    a, b = (pd.read_csv(tmp_path / d / "site_rows.csv") for d in ("api", "emu"))
+    a, b = (pd.read_csv(tmp_path / d / "long.csv") for d in ("api", "emu"))
     pd.testing.assert_frame_equal(a, b, rtol=1e-12)
     ref, emu = (json.loads((tmp_path / d / "data_ref.json").read_text()) for d in ("api", "emu"))
     assert (ref["source"], ref["emulated"], ref["via"]) == ("chronosptm", False, "api")
@@ -71,7 +82,7 @@ def test_study_is_found_by_key_and_gives_the_emulated_rows_with_a_real_source(se
     assert (ref["api_version"], ref["api_mode"], ref["impute"], ref["time_unit"], ref["baseline_time"]) == ("1.1", "local", False, "hours", 0.0)
     assert (emu["api_version"], emu["impute"], ref["conditions"], ref["errors"]["n_values"]) == (None, False, [], 0)
     assert emu["study_id"] is None and emu["study_name"] is None
-    assert "emulation_note" not in ref and ref["times_min"] == [0.0, 15.0, 60.0, 120.0, 180.0]
+    assert "note" not in ref and ref["times"] == [0.0, 0.25, 1.0, 2.0, 3.0]
 
 
 def test_unknown_key_is_refused_and_no_records_are_read(served):

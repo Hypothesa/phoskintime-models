@@ -15,16 +15,30 @@ Fitted [PhosKinTime](https://github.com/bibymaths/phoskintime) models, and nothi
 
 **Status: functional, and tried on one real study.**
 
-- *Tested automatically, with invented data:* packing, the emulated ChronosPTM processing, building a project, the checks that
+- *Tested automatically, with invented data:* packing, the emulated ChronosPTM processing, building a study folder, the checks that
   refuse bad input, registration with stand-in bundles, and fetching from a fake local server.
 - *Tried by hand, with invented data:* opening a bundle in the viewer and the app.
-- *Run once by the owner on a real study:* fetching from a running ChronosPTM, fitting, and private registration.
+- *Run once by the owner on a real study,* with release 0.1.0 and phoskintime 0.7.1: fetching from a running ChronosPTM, fitting, and private
+  registration.
+- *Tested automatically with phoskintime 0.7.2 and invented data:* the [guide](https://bibymaths.github.io/phoskintime-models/guide/), with its
+  fits, its notebook and every Python example on its pages.
 - **No model is published here yet**, and nothing has been registered publicly. Passing tests and a finished run say nothing about
   whether a model is right.
 
 **Data statement.** This repository redistributes no study data; curated data stay under their publishers' licences. A bundle
 contains its input series, so one is published only where `licences/<study>.toml` allows it. See
 [licensing](https://github.com/bibymaths/phoskintime-models/blob/main/docs/LICENSING.md) (not legal advice).
+
+## Start here
+
+The [guide](https://bibymaths.github.io/phoskintime-models/guide/) goes from a published time course and a question to a fitted model, with one
+script or one notebook:
+
+```bash
+uv sync --locked --extra dev
+uv run python examples/guide/make_study.py work/guide     # an invented project
+uv run python work/guide/analysis.py                      # check, fit, compare, export: about a minute
+```
 
 ## Ecosystem
 
@@ -34,11 +48,15 @@ These repositories take a published time course to a fitted model that can be op
 |---|---|
 | [chronosptm](https://github.com/bibymaths/chronosptm) | data service: stores curated PTM time series with their source and licence, and serves them over an API |
 | [phoskintime](https://github.com/bibymaths/phoskintime) | modelling library: builds a model, fits it and writes a run bundle |
+| [ptmweave](https://github.com/bibymaths/ptmweave) | builds PTM and regulatory networks for the measured sites, with the licence of every edge |
+| [ptmlink](https://github.com/bibymaths/ptmlink) | predicts which kinases fit a site's sequence; ptmweave adds its edges to a network |
+| [ptmcurve](https://github.com/bibymaths/ptmcurve) | fits curves with uncertainty to sparse PTM time series (a command-line program, not on PyPI) |
+| [kinopt](https://github.com/bibymaths/kinopt), [tfopt](https://github.com/bibymaths/tfopt) | estimate how much each kinase or transcription factor contributes to a target |
 | [phoskintime-ude](https://github.com/bibymaths/phoskintime-ude) ([doi](https://doi.org/10.5281/zenodo.25448816)) | finds what a fitted model misses, with its parameters frozen |
 | [phoskintime-models](https://github.com/bibymaths/phoskintime-models) | the `pkt-models` kit that connects the others, and the register of fitted models |
 | [phoskintime-vis](https://github.com/BioVisForge/phoskintime-vis) | offline viewer for run bundles |
 
-The order of work: curated series → study pack → chronosptm → fetch → phoskintime fit → run bundle → registration and viewer.
+The order of work: curated series → study pack → chronosptm → fetch → study folder (data, mechanism, network) → phoskintime fit → run bundle → registration and viewer.
 Study data stay under their publishers' licences; the code licence of a repository does not cover them.
 
 ## Layout
@@ -72,13 +90,7 @@ pip install phoskintime-models    # Python 3.14
 cd my-registry && pkt-models verify
 ```
 
-If a fit stops with `cannot allocate memory in static TLS block`, start it with this setting (glibc, Linux):
-
-```bash
-GLIBC_TUNABLES=glibc.rtld.optional_static_tls=1000000 uv run python my_fit_script.py
-```
-
-Start with [the flow](https://github.com/bibymaths/phoskintime-models/blob/main/docs/FLOW.md). Fits are run by the owner, not by the
+To register models of your own, read [the flow](https://github.com/bibymaths/phoskintime-models/blob/main/docs/FLOW.md). Fits are run by the owner, not by the
 tooling here.
 
 ## What stays in `private/`

@@ -1,4 +1,4 @@
-"""Optional: needs a chronosptm checkout (CHRONOSPTM_DIR) and pandas<3 (its ETL calls DataFrame.applymap, removed in pandas 3).
+"""Optional: needs a chronosptm checkout (CHRONOSPTM_DIR) (its ETL calls DataFrame.applymap, removed in pandas 3).
 Run in a separate environment: uv venv --python 3.12 && uv pip install 'pandas<3' numpy sqlalchemy pytest && PYTHONPATH=src CHRONOSPTM_DIR=... pytest tests/test_etl_parity.py"""
 import importlib.util, json, os, sys, types
 from pathlib import Path
@@ -6,7 +6,7 @@ import pytest
 
 DIR = os.environ.get("CHRONOSPTM_DIR")
 pd = pytest.importorskip("pandas")
-pytestmark = pytest.mark.skipif(not DIR or int(pd.__version__.split(".")[0]) >= 3, reason="needs CHRONOSPTM_DIR and pandas<3")
+pytestmark = pytest.mark.skipif(not DIR, reason="needs CHRONOSPTM_DIR")
 
 
 @pytest.mark.parametrize("gap", [False, True], ids=["complete", "gap at 1 h, impute false"])

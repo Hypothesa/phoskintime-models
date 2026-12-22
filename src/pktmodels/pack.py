@@ -14,7 +14,7 @@ from .util import sha256_file
 
 def pack(long_csv, out_root, key, figure, panel, series_label, *, uniprot, gene, ptm, doi,
          disease_doid="Unknown", condition=None, readout=None, time_scale_to_hours=1.0, study_name=None,
-         license_id="unknown", redistribute=False) -> Path:
+         license_id="unknown", redistribute=False, value_type=None) -> Path:
     df = pd.read_csv(long_csv)
     s = df[(df.source_figure == figure) & (df.source_panel == panel) & (df.series_label == series_label)].sort_values("time_h")
     if s.empty:
@@ -37,7 +37,7 @@ def pack(long_csv, out_root, key, figure, panel, series_label, *, uniprot, gene,
         "column_mapping": cols,
         # extra, not read by ingest.py today:
         "doi": doi, "author_year": key, "baseline_time": min(times), "time_unit": "hours",
-        "impute": False, **options,
+        "impute": False, **options, **({"value_type": value_type} if value_type else {}),
         "readout": readout or str(s.readout.iloc[0]), "units": str(s.units.iloc[0]),
         "data_origin": str(s.data_origin.iloc[0]),
         "digitization_uncertainty_abs": [float(x) for x in s.digitization_uncertainty_abs],

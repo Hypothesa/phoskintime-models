@@ -3,6 +3,39 @@ All notable changes are listed here, newest first.
 
 ## [Unreleased]
 
+Works with phoskintime 0.7.2 and ptmweave 0.3.0, both from PyPI.
+
+### Changed
+- `build` writes one study folder for `phoskintime.study` (config, mechanism, `data.xlsx`, `network/`) from the run spec,
+  and checks it. The text edits of the project template are gone.
+- `fetch` writes `data.xlsx` (named time columns, `meta`, `conditions`) with canonical ptmweave ids, and `long.csv` for
+  ptmcurve. `site_rows.csv` and `--allow-imputed` are gone; imputed points are always left out and counted.
+- `register` takes the study folder, checks it against bundle, spec and data, and writes run card version 4.
+- Run specs need `[network]`; the specs in `runs/` are records of earlier runs and are not built any more.
+
+### Added
+- A guide to the whole ecosystem (`docs/guide/`): from a paper to results with one script or notebook (`examples/guide/`). Its fits,
+  notebook and examples are run by the tests.
+- `fetch` reads protein and mRNA series and replicates (ChronosPTM API 1.2), and writes `ids_input.csv` and `ids.csv`.
+- Bundle schema 1.7; the run card lists latent TFs, declared-drive sites and start values that were moved into their bounds.
+- `tools/check_guide_tools.py` in CI: the released KinOpt and TFOpt on the guide's study.
+- A note on scaling out with Nextflow (`docs/SCALING.md`); nothing is built.
+- Several kinases and conditions in one study.
+- Network from `ptmweave build` or a folder; its licences and hashes on the card; `--public` follows its terms.
+- `register --allow-unconverged` and `--unfitted`.
+- A `no_redistribution` network is stored by reference; public registration needs a bundle without its edges.
+- Kinases phoskintime leaves out for lack of data are printed by `build` and listed on the run card.
+- `examples/study_demo/` (invented).
+- KinOpt and TFOpt results as study inputs (`[tools]`); one fitted on another network needs `--allow-network-mismatch`.
+- The run card lists TFs without data and whether R(0) was fitted.
+- `fetch` writes one `sd` per series when ChronosPTM serves `sigma` for every value.
+- `build --legacy`: the 0.7.1 builder, for one release.
+- The printed fit command is `phoskintime study run`, without `GLIBC_TUNABLES` (phoskintime 0.7.2 does not need it).
+- `tools/study_smoke.py` in CI: `study init`, `map`, `check`, failing on any warning.
+
+### Fixed
+- A second value for one site and time was silently dropped by the old conversion; it is now refused.
+
 ## [0.1.0] - 2026-12-19
 
 First release. No model is registered publicly: `models/` holds no run, and the one fitted run (Vujanac et al. 2026,

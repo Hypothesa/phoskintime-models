@@ -3,11 +3,18 @@
 All numbers are invented. The fake server is the one of test_fetch_api."""
 import json, re
 import pandas as pd, pytest
-from pktmodels import build, chronos, cli, fetch, pack
-from pktmodels.util import ROOT
+from pktmodels import chronos, cli, fetch, pack, weave
+from tests.studykit import mapper
 from tests.test_fetch_api import CSV, KEY, served, study  # noqa: F401  (served is a fixture)
 
-SPEC = ROOT / "runs" / "vujanac2026_treg_il2_pulse.toml"
+
+@pytest.fixture(autouse=True)
+def no_ptmweave(monkeypatch):
+    monkeypatch.setattr(weave, "mapper", lambda *a: mapper)
+
+
+def _to_study(records, baseline=0.0, **kw):
+    return fetch.to_study(records, baseline, mapper=mapper, **kw)
 
 
 def _pack(tmp_path, csv=CSV, key=KEY, label="Invented series"):
@@ -99,14 +106,14 @@ def test_a_pack_keeps_a_gap_and_the_kit_invents_no_value_for_it(tmp_path):
     data[col] = float("nan"); data.to_csv(p / "data.csv", index=False)
     recs = chronos.emulate_etl(p)
     assert len(recs) == 3 and not any(r["is_imputed"] for r in recs)              # no value at that time, none invented
-    ms, t_min, ref = fetch.to_ms(recs, meta["baseline_time"])
-    assert t_min == [0.0, 15.0, 120.0, 180.0] and ref["n_imputed"] == 0          # the 60 min time is not in the series
+    _, ref, _ = _to_study(recs, meta["baseline_time"])
+    assert ref["times"] == [0.0, 0.25, 2.0, 3.0] and ref["n_imputed_left_out"] == 0      # the 1 h time is not in the series
 
 
-def test_a_gap_at_one_of_two_sites_is_refused():
+def test_a_gap_at_one_of_two_sites_stays_blank_and_is_counted():
     recs = _records("hours") + [{**_records("hours")[0], "residue": "S2"}]        # S2 has no value at 1 h
-    with pytest.raises(ValueError, match=r"G_S2: no value at \[1.0\] hours"):
-        fetch.to_ms(recs, 0.0)
+    obs, ref, ids = _to_study(recs)
+    assert ref["n_blank_cells"] == 1 and fetch.sheet(obs).set_index("position").loc[2, "1"] != fetch.sheet(obs).set_index("position").loc[2, "1"]
 
 
 def test_errors_and_counts_go_into_the_pack_and_come_back_per_value(served, tmp_path):
@@ -122,17 +129,17 @@ def test_errors_and_counts_go_into_the_pack_and_come_back_per_value(served, tmp_
     studies[1] = study(7, p); records[7] = recs
     assert cli.main(["fetch", "--pack", str(p), "--api", url, "--out", str(tmp_path / "f")]) == 0
     errors = pd.read_csv(tmp_path / "f" / "errors.csv")
-    assert list(errors.columns) == ["GeneID", "Psite", "time_min", "error", "error_type", "n"]
+    assert list(errors.columns) == ["uniprot", "gene", "residue", "time_min", "error", "error_type", "n"]
     assert errors.time_min.tolist() == [15.0, 60.0, 120.0, 180.0] and errors.error.tolist() == [50.0, 40.0, 30.0, 20.0]
     ref = json.loads((tmp_path / "f" / "data_ref.json").read_text())
     assert ref["errors"] == {"n_values": 4, "error_type": ["SD"], "n_given": 4,
-                             "scale": "original units of the readout, not fold change"}
+                             "used_in_fit": False, "sd": None}
 
 
 def test_without_errors_no_errors_file_is_written(served, tmp_path):
     p, url, *_ = served
     assert cli.main(["fetch", "--pack", str(p), "--api", url, "--out", str(tmp_path / "f")]) == 0
-    assert not (tmp_path / "f" / "errors.csv").exists() and not (tmp_path / "f" / "conditions.csv").exists()
+    assert not (tmp_path / "f" / "errors.csv").exists() and "conditions" not in fetch.read_sheets(tmp_path / "f" / "data.xlsx")
 
 
 @pytest.mark.parametrize("error_type", ["", "CI95", "sd"])
@@ -151,28 +158,28 @@ def test_one_error_type_per_series(tmp_path):
 # --- time units and the baseline of the records ----------------------------------------------------------------------
 
 def _records(unit, times=(0.5, 1.0), baseline=0.0):
-    return [{"gene_name": "G", "residue": "S1", "time_value": t, "time_unit": unit, "log2fc": 1.0, "is_imputed": False,
-             "baseline_time": baseline} for t in times]
+    return [{"uniprot_id": "P00001", "gene_name": "G", "residue": "S1", "modification_type": "Phosphorylation", "protein_ptm": "G_S1",
+             "time_value": t, "time_unit": unit, "log2fc": 1.0, "is_imputed": False, "baseline_time": baseline} for t in times]
 
 
-@pytest.mark.parametrize("unit, minutes", [("seconds", [0.0, 0.008333, 0.016667]), ("minutes", [0.0, 0.5, 1.0]),
-                                           ("hours", [0.0, 30.0, 60.0]), ("days", [0.0, 720.0, 1440.0])])
-def test_every_chronosptm_time_unit_becomes_minutes(unit, minutes):
-    ms, t_min, ref = fetch.to_ms(_records(unit), 0.0, time_unit=unit)
-    assert t_min == minutes and ref["time_unit"] == unit and ms.x2.iloc[0] == 2.0
+@pytest.mark.parametrize("unit, study_unit, times", [("seconds", "s", [0.0, 0.5, 1.0]), ("minutes", "min", [0.0, 0.5, 1.0]),
+                                                     ("hours", "h", [0.0, 0.5, 1.0]), ("days", "h", [0.0, 12.0, 24.0])])
+def test_every_chronosptm_time_unit_has_a_study_unit(unit, study_unit, times):
+    obs, ref, ids = _to_study(_records(unit), time_unit=unit)
+    assert ref["times"] == times and ref["time_unit"] == unit and ref["study_time_unit"] == study_unit and obs.value.tolist() == [0.0, 1.0, 1.0]
 
 
 def test_records_in_another_unit_than_the_pack_are_refused():
     with pytest.raises(ValueError, match=r"time_unit \['minutes'\] in the records, 'hours' in the pack"):
-        fetch.to_ms(_records("minutes"), 0.0)
+        _to_study(_records("minutes"))
     with pytest.raises(ValueError, match="time_unit 'weeks' of the pack"):
-        fetch.to_ms(_records("hours"), 0.0, time_unit="weeks")
+        _to_study(_records("hours"), time_unit="weeks")
 
 
 def test_records_with_another_baseline_than_the_pack_are_refused():
     with pytest.raises(ValueError, match=r"baseline_time \[0.25\] in the records, 0.0 in the pack"):
-        fetch.to_ms(_records("hours", baseline=0.25), 0.0)
-    assert fetch.to_ms(_records("hours", baseline=None), 0.0)[1] == [0.0, 30.0, 60.0]     # records of API 1.0
+        _to_study(_records("hours", baseline=0.25))
+    assert _to_study(_records("hours", baseline=None))[1]["times"] == [0.0, 0.5, 1.0]     # records of API 1.0
 
 
 # --- conditions ------------------------------------------------------------------------------------------------------
@@ -205,10 +212,11 @@ def test_conditions_give_one_row_per_site_and_condition_and_phoskintime_s_condit
     studies[1] = study(7, p); records[7] = recs
     assert studies[1]["conditions"] == CONDITIONS
     assert cli.main(["fetch", "--pack", str(p), "--api", url, "--out", str(tmp_path / "f")]) == 0
-    rows = pd.read_csv(tmp_path / "f" / "site_rows.csv")
-    assert list(rows.columns)[-1] == "Condition" and rows.Condition.tolist() == ["control", "treated"]
-    assert rows.x2.tolist() == pytest.approx([9.0, 4.5], rel=1e-12)                                         # invented 900 / 100, then halved
-    table = pd.read_csv(tmp_path / "f" / "conditions.csv")
+    sheets = fetch.read_sheets(tmp_path / "f" / "data.xlsx")
+    rows = sheets["phospho"]
+    assert rows.condition.tolist() == ["control", "treated"]
+    assert (2.0 ** rows["0.25"]).tolist() == pytest.approx([9.0, 4.5], rel=1e-12)      # invented 900 / 100, then halved
+    table = sheets["conditions"]
     assert list(table.columns) == ["condition", "stimulus", "perturbation", "dose", "description"]
     assert table.condition.tolist() == ["control", "treated"] and table.perturbation.tolist()[1] == "inhibit:JAK1@0.5"
     assert json.loads((tmp_path / "f" / "data_ref.json").read_text())["conditions"] == ["control", "treated"]
@@ -227,13 +235,4 @@ def test_another_condition_in_the_records_is_refused(served, tmp_path):
 def test_records_with_and_without_a_condition_are_refused():
     recs = _records("hours"); recs[0]["condition_id"] = "control"
     with pytest.raises(ValueError, match="some records name a condition"):
-        fetch.to_ms(recs, 0.0)
-
-
-def test_build_does_not_make_a_multi_condition_project_yet(tmp_path):
-    p = _conditions_pack(tmp_path)
-    meta = json.loads((p / "metadata.json").read_text())
-    ms, t_min, _ = fetch.to_ms(chronos.emulate_etl(p), meta["baseline_time"])
-    with pytest.raises(ValueError, match="no drive per condition"):
-        build.build_project(build.load_run(SPEC), ms, t_min, tmp_path / "proj")
-    assert not (tmp_path / "proj").exists()
+        _to_study(recs)

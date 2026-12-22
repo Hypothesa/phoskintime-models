@@ -4,7 +4,8 @@
 baseline column, drop it, interpolate and flag gaps unless the pack says "impute": false) and answers with the fields of
 an API 1.1 record, so the pipeline can be tested offline. tests/test_etl_parity.py checks it against the real
 ETLProcessor when a chronosptm checkout is available. Prefer the real API when you can: `fetch_study` checks that the
-server speaks API 1.1, finds the pack's study by its key and reads /api/v1/visualize?key=."""
+server speaks API 1.1 or later, finds the pack's study by its key and reads /api/v1/records (1.2: every replicate, protein
+and mRNA too) or /api/v1/visualize (1.1: medians of sites)."""
 from __future__ import annotations
 import json, re
 from pathlib import Path
@@ -126,14 +127,35 @@ def find_study(api_url: str, meta: dict, timeout=30) -> dict:
 
 
 def check_records(records: list[dict], pack_dir) -> None:
-    """Refuse records whose proteins, sites or times are not the pack's. Values are not compared here."""
+    """Refuse site records whose proteins, sites or times are not the pack's. Values are not compared here. A pack holds
+    sites only: protein and transcript records are not compared. Replicates and baseline values, which only /records
+    serves, are not counted."""
     def identity(recs):
-        return sorted((r["uniprot_id"], r["gene_name"], r["modification_type"], r["residue"], str(r.get("condition_id")),
-                       float(r["time_value"])) for r in recs)
-    have, want = identity(records), identity(emulate_etl(pack_dir))
+        out = [(r["uniprot_id"], r["gene_name"], r["modification_type"].lower()[:7], r["residue"], str(r.get("condition_id")),
+                float(r["time_value"])) for r in recs if (r.get("entity_kind") or "ptm_site") == "ptm_site"
+               and float(r["time_value"]) != r.get("baseline_time")]
+        return sorted(set(out)) if any(r.get("replicate") is not None for r in records) else sorted(out)
+    want = emulate_etl(pack_dir)
+    if any(r.get("replicate") is not None for r in records):        # /records lists measured values only
+        want = [r for r in want if not r["is_imputed"]]
+    have, want = identity(records), identity(want)
     if have != want:
         raise StudyMismatch(f"the records are not those of the pack: only served {sorted(set(have) - set(want))}, only in the "
                             f"pack {sorted(set(want) - set(have))}, {len(have)} records for {len(want)} expected")
+
+
+def fetch_records(api_url: str, key: str, timeout=30) -> list[dict]:
+    """Every measured value of the study (/records?entity=all, API 1.2): sites, proteins and transcripts, each replicate and
+    condition on its own, with the field names of /visualize."""
+    out = []
+    for r in _get(api_url, "records", {"key": key, "entity": "all"}, timeout):
+        site = f"{r['residue']}{r['position']}" if r.get("residue") else None
+        out.append({**{k: r.get(k) for k in ("study_id", "study_key", "entity_kind", "replicate", "time_unit", "baseline_time",
+                                             "value_type", "sigma", "error", "error_type", "n", "is_imputed", "id_status")},
+                    "protein_ptm": f"{r.get('gene')}_{site}", "uniprot_id": r.get("uniprot_id") or r.get("protein"), "gene_name": r.get("gene"),
+                    "modification_type": r.get("ptm") or "", "residue": site or "", "time_value": float(r["time"]),
+                    "log2fc": float(r["value"]), "condition_id": r.get("condition")})
+    return out
 
 
 def fetch_visualize(api_url: str, key: str, gene: str | None = None, timeout=30) -> list[dict]:
@@ -150,7 +172,8 @@ def fetch_study(api_url: str, pack_dir, timeout=30) -> tuple[list[dict], dict]:
         raise StudyMismatch(f"the pack's study_name {meta['study_name']!r} does not start with its study key {meta['author_year']!r}")
     h = health(api_url, timeout)
     study = find_study(api_url, meta, timeout)
-    records = fetch_visualize(api_url, study["key"], timeout=timeout)
+    new = tuple(int(x) for x in h["api_version"].split(".")) >= (1, 2)
+    records = (fetch_records if new else fetch_visualize)(api_url, study["key"], timeout=timeout)
     if wrong := sorted({(r.get("study_id"), r.get("study_key")) for r in records} - {(study["id"], study["key"])}, key=str):
         raise StudyMismatch(f"records of another study were served (study_id, study_key): {wrong}; expected "
                             f"{(study['id'], study['key'])}")

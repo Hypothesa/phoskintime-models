@@ -1,25 +1,33 @@
 """Register a fitted run: check its bundle with the library, write RUN_CARD.json, copy the bundle in, update index.json.
 Only facts are recorded; no result numbers are copied out of the bundle (read them from its tables)."""
 from __future__ import annotations
-import hashlib, io, json, re, shutil, zipfile
+import io, json, re, shutil, tomllib, zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 import pandas as pd
 from . import licence as L
-from .build import fit_options, input_table
-from .fetch import SOURCE_REAL, is_emulated
+from . import build as B
+from . import fetch as F
+from .fetch import SOURCE_REAL, is_emulated, read_sheets
 from .util import ROOT, sha256_file
 
 
 NOT_MEASURED = "assumed, not measured"
 MEASURED_DRIVE = "measured, read from ChronosPTM; that it is proportional to the kinase activity is assumed"
 # What was done to the source values: open licences such as CC BY ask that changes are indicated
-DATA_CHANGES = ("Each value was divided by the value at the first time (fold change) and times were converted to minutes. "
-                "The conserved protein pool is not data.")
+DATA_CHANGES = ("Values are the log2 fold change over the first time, as ChronosPTM serves them; the fit converts them to "
+                "linear fold change and minutes. Prescribed rows (protein pool, drive) are not data.")
 DATA_LICENCE = "DATA_LICENSE.md"
 LOCAL_PATH = re.compile(rb"(?:/home/|/Users/|/root/|[A-Za-z]:(?:\\{1,2}|/)Users(?:\\{1,2}|/))[^\s\"',:;<>]*")
 # visibility -> folder of registered runs. private/ is gitignored: a bundle embeds its input series.
 PLACES = {"public": "models", "private": "private/models"}
+# runs without fitted parameters (simulations, experiment designs, prior draws): never listed or counted as models
+UNFITTED = {"public": "unfitted", "private": "private/unfitted"}
+# bundle schemas this kit registers: the study-folder record exists in what phoskintime writes from 1.2 on; a newer or
+# unknown version is refused, whatever the installed library accepts
+SCHEMAS = ("1.2", "1.3", "1.4", "1.5", "1.6", "1.7")
+STUDY_DIR = "provenance/study/folder"
+NO_NETWORK = "no network"
 
 
 def _index_path(root: Path, visibility: str) -> Path:
@@ -38,6 +46,9 @@ def _data_source(ref: dict) -> dict:
     else:
         kind = {"api": "real ChronosPTM (API)"}.get(ref.get("via"), "records file stated to be ChronosPTM output")
     return {"kind": kind, "source": ref.get("source"), "emulated": is_emulated(ref)}
+
+
+MISMATCHES = ("network_mismatch_allowed", "kinase_fallback_mismatch_allowed")      # phoskintime's bundle warnings
 
 
 class MismatchError(ValueError):
@@ -106,45 +117,200 @@ def _manifest(bundle: Path) -> dict:
     return json.loads(_read(bundle, "manifest.json"))
 
 
-def _differing_rows(have: bytes | None, want: str) -> str:
-    """Names the ms.csv rows that differ. No values: they may be unpublished data."""
-    if have is None:
-        return "the bundle holds no copy of ms.csv to compare row by row"
-    def rows(text):
-        d = pd.read_csv(io.StringIO(text), keep_default_na=False, dtype=str)
-        return {f"{r.pop('GeneID')} {r.pop('Psite')}".strip(): [v for v in r.values() if v] for r in d.to_dict("records")}
-    a, b = rows(have.decode()), rows(want)
+def _under(bundle: Path, name: str) -> dict:
+    data = _read(bundle, name)
+    return json.loads(data) if data else {}
+
+
+def _folder_files(folder: Path) -> dict[str, str]:
+    """{relative path: sha256} of a study folder, as the library records it: hidden files and results* are left out."""
+    return {f.relative_to(folder).as_posix(): sha256_file(f) for f in sorted(folder.rglob("*")) if f.is_file()
+            and not any(x.startswith((".", "results")) for x in f.relative_to(folder).parts)}
+
+
+def _same_table(have: pd.DataFrame, want: pd.DataFrame) -> str:
+    """"" if the two sheets hold the same rows; else which rows differ. No values: they may be unpublished data."""
+    ids = [c for c in ("protein", "gene", "residue", "position", "ptm", "condition", "replicate") if c in want.columns]
+    def rows(d):
+        d = d.copy(); d.columns = [str(c) for c in d.columns]
+        out = {}
+        for r in d.to_dict("records"):
+            key = " ".join(str(r.get(c)) for c in ids)
+            out[key] = {k: (round(float(v), 9) if isinstance(v, (int, float)) else str(v))
+                        for k, v in r.items() if pd.notna(v) and k not in ids and str(v) != ""}
+        return out
+    a, b = rows(have), rows(want)
     diff = [k for k in sorted({*a, *b}) if a.get(k) != b.get(k)]
-    return "differing rows: " + ", ".join(diff) if diff else "same values at different times"
+    return ("differing rows: " + ", ".join(diff)) if diff else ""
 
 
-def identity_mismatches(bundle: Path, man: dict, spec: dict, data_ref: dict, site_rows: pd.DataFrame,
-                        drive_data=None) -> list[str]:
-    """What shows that bundle, spec and fetched folder do not belong together. A bundle records its run folder name and the
-    sha256 of the ms.csv it was fitted to, but no study key: the key is compared between spec and fetched folder."""
-    run, out = spec["run"], []
-    folder = json.loads(_read(bundle, "provenance/metadata.json") or b"{}").get("output_directory")
+def identity_mismatches(bundle: Path, man: dict, spec: dict, fetched, study_dir, drive_data=None,
+                        mechanism_path=None) -> list[str]:
+    """What shows that bundle, spec, study folder and fetched folder do not belong together."""
+    run, out, study_dir = spec["run"], [], Path(study_dir)
+    md = _under(bundle, "provenance/metadata.json")
+    folder = md.get("output_directory")
     have = Path(folder).name if folder else "not recorded"
     if have != run["id"]:
         out.append(f"run id: the bundle is from run {have!r}, the spec says {run['id']!r}")
+    sheets, data_ref = B.fetched_data(fetched)
     key = data_ref.get("author_year") or "not recorded"
     if key != run["study_key"]:
         out.append(f"study key: the fetched folder is from {key!r}, the spec says {run['study_key']!r}")
-    entry = next((i for i in man.get("inputs", []) if i.get("name") == "ms.csv"), {})
-    if not data_ref.get("times_min"):
-        out.append("input series: the fetched folder's times are not recorded")
+    ran = man["study"]["files_sha256"]
+    there = _folder_files(study_dir)
+    if changed := sorted(k for k in {*ran, *there} if ran.get(k) != there.get(k)):
+        out.append(f"study folder: the bundle ran other files than {study_dir.name}/ holds: {', '.join(changed)}")
         return out
-    want = input_table(spec, site_rows, data_ref["times_min"], drive_data)[0].to_csv(index=False)
-    sha = hashlib.sha256(want.encode()).hexdigest()
-    if entry.get("sha256") != sha:
-        out.append(f"input series: ms.csv of the bundle has sha256 {str(entry.get('sha256'))[:12]}, spec + fetched folder give "
-                   f"{sha[:12]}; {_differing_rows(_read(bundle, entry['path']) if entry.get('path') else None, want)}")
+    want, prescribed = B.study_tables(spec, sheets, data_ref, drive_data)
+    used = read_sheets(study_dir / "data.xlsx")
+    if sorted(used) != sorted(want):
+        out.append(f"data.xlsx: sheets {sorted(used)}, spec + fetched folder give {sorted(want)}")
+    for name in F.ID_FILES:
+        if sha256_file(study_dir / name) != sha256_file(Path(fetched) / name):
+            out.append(f"{name}: the study folder's is not the fetched folder's")
+    for name in ("phospho", "protein", "mrna"):
+        if name in want and name in used and (diff := _same_table(used[name], want[name])):
+            out.append(f"data.xlsx sheet {name}: {diff}")
+    config = tomllib.loads((study_dir / "config.toml").read_text())
+    for table, values in B.settings(spec, prescribed, B.measured_layers(sheets)).items():
+        if wrong := sorted(k for k, v in values.items() if not isinstance(v, dict) and config.get(table, {}).get(k) != v):
+            out.append(f"config.toml [{table}]: {', '.join(wrong)} differ from the spec")
+    if mechanism_path and sha256_file(mechanism_path) != sha256_file(study_dir / "mechanism.toml"):
+        out.append("mechanism: the study folder's mechanism.toml is not the spec's mechanism file")
     return out
 
 
-def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechanism_path, run_record=None,
-             allow_synthetic=False, visibility="private", root=ROOT, drive_data=None) -> Path:
-    """drive_data: (site rows, data_ref) of a measured drive, from build.load_drive."""
+def fit_status(metadata: dict) -> dict:
+    """What the bundle's multistart record says about convergence. A run whose selected start used up its evaluation budget,
+    or that accepted none, has the status "budget exhausted, not converged"."""
+    ms = metadata.get("multistart") or {}
+    starts = ms.get("starts") or []
+    selected = [s for s in starts if s.get("selected_best")]
+    exhausted = int(ms.get("budget_exhausted") or 0)
+    bad = any(s.get("convergence_status") == "budget_exhausted" for s in selected) or (
+        exhausted > 0 and not ms.get("accepted_starts"))
+    return {"status": "budget exhausted, not converged" if bad else
+            (selected[0].get("convergence_status") if selected else None),
+            "unconverged": bad, "starts": len(starts), "accepted_starts": ms.get("accepted_starts"),
+            "budget_exhausted_starts": exhausted}
+
+
+def _fitted_mrna_start(bundle: Path) -> bool:
+    """Whether R(0) was fitted (a mechanism with the parameter group Rstart) instead of taken from the start policy."""
+    raw = _read(bundle, "tables/parameter_provenance.parquet")
+    return bool(raw) and any(str(x).startswith("Rstart") for x in pd.read_parquet(io.BytesIO(raw)).parameter)
+
+
+def _tfs_without_data(md: dict) -> dict | None:
+    """{TF: what was done} from the run's record. A latent time course is a fit of the model, not data."""
+    said = {"drop": "edges dropped", "state": "own state, not observed", "latent": "unobserved (latent)"}
+    found = (md.get("regulators") or {}).get("data_drive_fallback") or {}
+    return {tf: said.get(how, how) for tf, how in sorted(found.items())} or None
+
+
+def provenance_labels(bundle: Path, man: dict) -> dict:
+    """What in the model was not fitted or not observed, as the bundle records it."""
+    md = _under(bundle, "provenance/metadata.json")
+    not_fitted = {}
+    raw = _read(bundle, "tables/parameter_provenance.parquet")
+    if raw:
+        table = pd.read_parquet(io.BytesIO(raw))
+        for label, group in table[table.provenance != "fitted"].groupby("provenance"):
+            not_fitted[str(label)] = sorted(map(str, group.parameter))
+    net = (md.get("study") or {}).get("network_record") or {}
+    zero = md.get("zero_influence") or {}
+    return {"value_provenance": man.get("value_provenance"), "parameters_not_fitted": not_fitted,
+            "unobserved_tfs": md.get("unobserved"),
+            "edges_left_out_of_the_network": net.get("edges_left_out"),
+            "sites_without_kinase_edge": (net.get("unmatched") or {}).get("data_sites_without_kinase_edge"),
+            "kinases_without_data": _dropped_kinases(md), "tfs_without_data": _tfs_without_data(md),
+            "latent_tfs": _latent_tfs(man), "declared_drive_sites": (md.get("inputs_report") or {}).get("declared_drive_sites"),
+            "start_values_clamped": md.get("start_clamped"), "kinopt_tfopt_networks": (md.get("study") or {}).get("tool_networks"),
+            "zero_influence": {k: zero.get(k) for k in ("fixed_parameters", "sites_without_kinase_inflow") if zero.get(k)}}
+
+
+def _latent_tfs(man: dict) -> dict | None:
+    """TFs without data whose time course was fitted (V71): a curve of the model, never an observation. Names only."""
+    rec = man.get("latent_tfs")
+    return {"label": rec.get("label", "unobserved (latent)"), "tfs": sorted(rec.get("tfs") or {})} if rec else None
+
+
+def _dropped_kinases(md: dict) -> dict | None:
+    """Ids and counts only: the card is published, and the list of lost edges is part of the network."""
+    d = (md.get("regulators") or {}).get("kinases_without_data") or {}
+    if not (d.get("kinases") or d.get("kinases_sites_only")):
+        return None
+    return {"kinases": d.get("kinases") or [], "phosphosite_data_only_no_drive": d.get("kinases_sites_only") or [], "n_edges_dropped": len(d.get("dropped_edges") or []),
+            "n_sites_without_any_kinase": len(d.get("sites_without_any_kinase") or [])}
+
+
+def edges_in_bundle(bundle: Path) -> list[str]:
+    """Files of the bundle that hold the network's edges: its tables, the engine's edge inputs, lists of dropped edges. The
+    fitted model's own wiring (SBML, weight matrices) is not counted."""
+    if bundle.suffix != ".zip":
+        files = {str(f.relative_to(bundle)): f.read_bytes() for f in bundle.rglob("*") if f.is_file()}
+    else:
+        with zipfile.ZipFile(bundle) as z:
+            files = {n.split("/", 1)[-1]: z.read(n) for n in z.namelist()}
+    found = []
+    for name, body in files.items():
+        # KinOpt and TFOpt results list the edges they weighed
+        if name.startswith(f"{STUDY_DIR}/{B.TOOLS_DIR}/") or (name.startswith("provenance/inputs/")
+                                                              and ("kinopt" in name or "tfopt" in name)):
+            found.append(name)
+            continue
+        tables = name.startswith(f"{STUDY_DIR}/network/") and Path(name).stem in ("edges", "nodes")
+        inputs = (name.startswith(("provenance/inputs/", "provenance/study/inputs/"))
+                  and any(k in name for k in ("kinase_net", "tf_net", "tf_signs")) and len(body.splitlines()) > 1)
+        if tables or inputs:
+            found.append(name)
+        elif name == "provenance/metadata.json":
+            md = json.loads(body)
+            regulators = md.get("regulators") or {}
+            if regulators.get("dropped_edges") or (regulators.get("kinases_without_data") or {}).get("dropped_edges"):
+                found.append(name)
+    return sorted(found)
+
+
+def network_card(bundle: Path, man: dict) -> dict | str:
+    """The licence summary and file hashes of the network the run carried, or "no network"."""
+    files = {k[len("network/"):]: v for k, v in man["study"]["files_sha256"].items() if k.startswith("network/")}
+    if man["study"].get("network") is None:
+        return NO_NETWORK
+    manifest = _under(bundle, f"{STUDY_DIR}/network/manifest.json")
+    storage = man["study"].get("network_storage", "copy")
+    if storage == "reference":          # the tables are not in the bundle: their hashes are in the reference
+        files = _under(bundle, f"{STUDY_DIR}/network/network_reference.json").get("files_sha256")
+    return {"storage": storage, "licences": manifest.get("licences"), "files_sha256": files,
+            "input_sha256": (manifest.get("input") or {}).get("sha256"),
+            "ptmweave_version": manifest.get("ptmweave_version")}
+
+
+def check_network_licence(network, lic: dict, key: str, edges: list[str]) -> None:
+    """ptmweave's M-2: a public run carries the network, which has its own terms. `edges`: edges_in_bundle()."""
+    if network == NO_NETWORK:
+        return
+    terms = network.get("licences")
+    if not isinstance(terms, dict) or not {"non_commercial", "no_redistribution"} <= set(terms):
+        raise L.LicenceError("the network's manifest.json does not say whether it may be redistributed (licences."
+                             "non_commercial, licences.no_redistribution); refusing to publish it")
+    named = ", ".join(map(str, terms.get("licences") or []))
+    if terms["no_redistribution"]:
+        if network.get("storage") != "reference":
+            raise L.LicenceError(f"{key}: the network forbids redistribution, or its terms are unknown ({named}); only a "
+                                 "run that stored it by reference can be published")
+        if edges:
+            raise L.LicenceError(f"{key}: the network is stored by reference, but the bundle still holds its edges in "
+                                 f"{', '.join(edges)} ({named}); refusing to publish it. Register it as private")
+    if terms["non_commercial"] and not lic.get("accepts_non_commercial_network"):
+        raise L.LicenceError(f"{key}: the network holds non-commercial data ({named}); refusing to publish. Register it as "
+                             "private, or decide yourself and set accepts_non_commercial_network = true in the licence record")
+
+
+def register(bundle, spec: dict, fetched, study_dir, *, spec_path, mechanism_path, run_record=None, allow_synthetic=False,
+             allow_unconverged=False, unfitted=False, allow_network_mismatch=False, visibility="private", root=ROOT, drive=None) -> Path:
+    """fetched / drive: folders of `pkt-models fetch`; study_dir: the folder `pkt-models build` wrote and the run used."""
     from pktmodels.pkt import api as _api
     api = _api()
     bundle = Path(bundle)
@@ -152,55 +318,80 @@ def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechan
     if not chk.ok:
         raise ValueError(f"bundle failed the contract check: {chk.errors}")
     man = _manifest(bundle)
+    if man.get("bundle_schema") not in SCHEMAS:
+        raise ValueError(f"bundle schema {man.get('bundle_schema')!r}: this kit registers {', '.join(SCHEMAS)}")
+    if not (man.get("study") or {}).get("files_sha256"):
+        raise ValueError("the bundle records no study folder: it was not run with phoskintime.study.run")
     codes = [w.get("code") for w in man.get("warnings", [])]
     if "synthetic" in codes and not allow_synthetic:
         raise ValueError("bundle is synthetic (invented numbers); refusing to register it as a model")
+    if (man.get("fitted") is False) != unfitted:
+        raise ValueError("the bundle holds no fitted parameters: register it with --unfitted; it is not listed as a model"
+                         if not unfitted else "the bundle is a fitted run: register it without --unfitted")
     run = spec["run"]
     if visibility not in ("private", "public"):
         raise ValueError("visibility must be 'private' or 'public'")
-    options = fit_options(spec)
-    public, drive_key = visibility == "public", spec["prescribed"]["drive"].get("study_key")
-    if (spec["prescribed"]["drive"]["kind"] == "measured") != bool(drive_data):
-        raise ValueError("a measured drive, and only that, needs the fetched drive study")
+    public = visibility == "public"
+    status = fit_status(_under(bundle, "provenance/metadata.json"))
+    if status["unconverged"] and not allow_unconverged:
+        raise ValueError(f"the run's status is {status['status']!r}: it is not a fit. Run again with a larger budget, or "
+                         "register it with --allow-unconverged (the run card then says so in its first line)")
+    drive_data = B.load_drive(spec, drive)
+    sheets, data_ref = B.fetched_data(fetched)
+    measured_keys = sorted({d["study_key"] for d in B.drives(spec) if d["kind"] == "measured"})
     if public:
         _require_api(run["study_key"], data_ref)
         if drive_data:
-            _require_api(drive_key, drive_data[1])
+            _require_api(measured_keys[0], drive_data[1])
     lic = _licence(run["study_key"], root, public)
     studies = [("Fitted series", run["study_key"], lic, data_ref)]
     if drive_data:
-        drive_lic = _licence(drive_key, root, public)
-        studies.append(("Measured drive", drive_key, drive_lic, drive_data[1]))
-    if public and (found := local_paths(bundle)):
-        raise ValueError(f"the bundle names a home folder in {', '.join(found)}; refusing to publish it. Fit again from a "
-                         "neutral folder (docs/LICENSING.md): a bundle cannot be edited")
-    if wrong := identity_mismatches(bundle, man, spec, data_ref, site_rows, drive_data):
-        raise MismatchError("bundle, spec and fetched folder do not belong together; nothing registered:\n- " + "\n- ".join(wrong))
+        drive_lic = _licence(measured_keys[0], root, public)
+        studies.append(("Measured drive", measured_keys[0], drive_lic, drive_data[1]))
+    if wrong := identity_mismatches(bundle, man, spec, fetched, study_dir, drive_data, mechanism_path):
+        raise MismatchError("bundle, spec, study folder and fetched folder do not belong together; nothing registered:\n- "
+                            + "\n- ".join(wrong))
+    network = network_card(bundle, man)
+    allowed = [w["code"] for w in man.get("warnings", []) if w.get("code") in MISMATCHES]
+    if allowed and not allow_network_mismatch:
+        raise MismatchError(f"a KinOpt/TFOpt result was fitted on another network ({', '.join(allowed)}). Give "
+                            "--allow-network-mismatch to register the run; the run card then says so")
+    if public:
+        check_network_licence(network, L.load(run["study_key"], root), run["study_key"], edges_in_bundle(bundle))
+        if found := local_paths(bundle):
+            raise ValueError(f"the bundle names a home folder in {', '.join(found)}; refusing to publish it. Fit again from "
+                             "a neutral folder (docs/LICENSING.md): a bundle cannot be edited")
     root = Path(root)
-    for place in PLACES.values():
+    places = UNFITTED if unfitted else PLACES
+    for place in (*PLACES.values(), *UNFITTED.values()):
         if (root / place / run["study_key"] / run["id"]).exists():
             raise FileExistsError(f"{root / place / run['study_key'] / run['id']} exists; registered runs are immutable, use a new run id")
-    dst = root / PLACES[visibility] / run["study_key"] / run["id"]
+    dst = root / places[visibility] / run["study_key"] / run["id"]
     dst.mkdir(parents=True)
     shutil.copy2(bundle, dst / bundle.name)
     shutil.copy2(spec_path, dst / "run_spec.toml")
     shutil.copy2(mechanism_path, dst / Path(mechanism_path).name)
+    measured = any(d["kind"] == "measured" for d in B.drives(spec))
     card = {
-        "card_version": 3, "study_key": run["study_key"], "run_id": run["id"],
+        "card_version": 4, "kind": "unfitted" if unfitted else "fitted", "study_key": run["study_key"], "run_id": run["id"],
         "registered_utc": datetime.now(timezone.utc).isoformat(timespec="seconds"),
         "bundle": {"file": bundle.name, "sha256": sha256_file(dst / bundle.name), "bundle_schema": man.get("bundle_schema"),
-                   "bundle_id": man.get("bundle_id"),
-                   "input_series_sha256": next(i["sha256"] for i in man["inputs"] if i["name"] == "ms.csv"), "model": man.get("model"), "warnings": man.get("warnings", [])},
+                   "bundle_id": man.get("bundle_id"), "model": man.get("model"), "warnings": man.get("warnings", [])},
         "producer": man.get("producer"),
         "visibility": visibility,
         "licence": _licence_card(lic),
         "data_changes": DATA_CHANGES,
         "data_source": _data_source(data_ref),
-        "drive_assumption": {"statement": MEASURED_DRIVE if drive_data else NOT_MEASURED, **spec["prescribed"]["drive"]},
-        "observation_model": options["observation_model"],
-        "starting_fraction": {"initial_condition_policy": options["initial_condition_policy"], "statement": NOT_MEASURED},
+        "fit_status": status,
+        "labels": provenance_labels(bundle, man),
+        "network": network,
+        "study_files_sha256": man["study"]["files_sha256"],
+        "removed_parameters": man.get("removed_parameters"),
+        "drive_assumption": {"statement": MEASURED_DRIVE if measured else NOT_MEASURED, "drives": B.drives(spec)},
+        "starting_fraction": {"statement": NOT_MEASURED,
+                              "initial_state": man.get("initial_state"), "fitted_mrna_start": _fitted_mrna_start(bundle)},
         "data_ref": data_ref,
-        "prescribed_inputs": spec["prescribed"],
+        "prescribed_inputs": spec.get("prescribed", {}),
         "mechanism": {"file": Path(mechanism_path).name, "sha256": sha256_file(mechanism_path)},
         "run_spec_sha256": sha256_file(dst / "run_spec.toml"),
         "bundle_check": {"ok": chk.ok, "warnings": list(getattr(chk, "warnings", []))},
@@ -208,14 +399,17 @@ def register(bundle, spec: dict, data_ref: dict, *, site_rows, spec_path, mechan
         "open_with": {"phoskintime_vis": f"open {bundle.name} in phoskintime-vis (Open bundle)",
                       "phoskintime_app": "phoskintime app --workspace <folder with the unzipped project>"},
     }
+    if status["unconverged"]:       # sorts before the lower-case keys: the card's first line
+        card["WARNING"] = "budget exhausted, not converged: registered with --allow-unconverged; these values are not a fit"
     if drive_data:
-        card["drive_data"] = {"study_key": drive_key, "licence": _licence_card(drive_lic), "data_source": _data_source(drive_data[1]),
-                              "data_ref": drive_data[1]}
+        card["drive_data"] = {"study_key": measured_keys[0], "licence": _licence_card(drive_lic),
+                              "data_source": _data_source(drive_data[1]), "data_ref": drive_data[1]}
     if public:
         (dst / DATA_LICENCE).write_text(_data_licence_text(run, studies))
         card["data_licence"] = {"file": DATA_LICENCE, "sha256": sha256_file(dst / DATA_LICENCE)}
     (dst / "RUN_CARD.json").write_text(json.dumps(card, indent=2, sort_keys=True) + "\n")
-    _write_index(root, visibility)
+    if not unfitted:
+        _write_index(root, visibility)
     return dst / "RUN_CARD.json"
 
 
@@ -248,7 +442,9 @@ def update_index(root=ROOT) -> Path:
 
 def verify(root=ROOT) -> list[str]:
     root = Path(root); errs = []
-    for place, c in [(v, c) for v in PLACES for c in _cards(root, v)]:
+    cards = [(v, c) for v in PLACES for c in _cards(root, v)]
+    cards += [(v, c) for v in UNFITTED for c in sorted((root / UNFITTED[v]).glob("*/*/RUN_CARD.json"))]
+    for place, c in cards:
         d = json.loads(c.read_text())
         if place == "public" and d.get("visibility") != "public":
             errs.append(f"{c.parent}: private run in the tracked folder models/ (belongs in private/models/)")

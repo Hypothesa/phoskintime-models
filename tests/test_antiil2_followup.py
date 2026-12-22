@@ -28,7 +28,8 @@ def test_new_k_differs_from_k0p1_only_in_id_k_and_note(name, k):
 @pytest.mark.parametrize("name, k", NEW_K.items())
 def test_new_k_drive_stays_within_0p01_of_the_exponential(name, k):
     from pktmodels.pkt import kinase_drive; KinaseDrive = kinase_drive()
-    grid, v = build.drive_series(_spec(name)["prescribed"]["drive"], [0.0, 15.0, 60.0, 120.0, 180.0])
+    series = build.drive_series(_spec(name)["prescribed"]["drive"], [0.0, 15.0, 60.0, 120.0, 180.0])
+    grid, v = np.array(list(series)), np.array(list(series.values()))
     drive = KinaseDrive(grid, np.maximum(v, 1e-6)[None], "hold", 60.0)
     assert max(abs(drive.evaluate(x)[0] - np.exp(-k * x)) for x in np.linspace(0, 180, 3601)) < 0.01
 

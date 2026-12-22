@@ -1,24 +1,30 @@
 # Contracts (the points where the repos must agree)
 
+PhosKinTime side: 0.7.2 and its [CONTRACTS.md](https://github.com/bibymaths/phoskintime/blob/v0.7.2/docs/ecosystem/CONTRACTS.md), which wins where the two differ.
+
 ChronosPTM side: API 1.1 (chronosptm `da033c8` or later; `/health` reports `api_version`). Its own page on what this kit
 reads is `docs/fetch_contract.md` in the chronosptm repository.
 
-| item | ChronosPTM | PhosKinTime | rule in this kit |
+| item | ChronosPTM | PhosKinTime (`phoskintime.study`) | rule in this kit |
 |---|---|---|---|
-| study id | `author_year` folder, `studies.name`, `key` (1.1); records carry `study_id`, `study_key` | run `study_key` | **same string**; one pack folder per measured series, key `Author2026_<figure>_<what>`; records of another study are refused |
-| site | `residue` `"S473"` | `Psite` `"S_473"` | `S473 <-> S_473`; letter + digits only; no `pS`, no isoform suffix; enforced in `fetch.residue_to_psite` |
-| gene | `gene_name` + `uniprot_id` | `GeneID` | gene symbol must equal the mechanism's protein name; uniprot kept in the pack |
-| time | `time_value` + `time_unit`: seconds, minutes, hours or days, from the pack's `time_unit` | minutes | converted to minutes; the records' unit must be the pack's |
-| value | `log2fc` vs the minimum time; **baseline column dropped**; `baseline_time` on the study and each record (1.1) | linear FC columns `x1..xn`; first column is the baseline | FC = 2^log2fc; add a baseline column = 1 at the pack's `baseline_time`, which must equal ChronosPTM's |
-| imputation | linear interpolation, flagged `is_imputed`, unless the pack says `"impute": false` (1.1) | fits observations only | `pack` writes `"impute": false`; imputed rows are refused (override recorded in `data_ref`); a missing value is left out, never invented |
-| errors | `error`, `error_type` (SD, SEM), `n` per value, on the original scale (1.1; pack `error_mapping`, `n_mapping`) | no place in `ms.csv` | `pack` maps the curated `error`, `error_type` and `n`; `fetch` writes them to `errors.csv` beside the fit inputs and counts them in `data_ref`. The baseline's error is not stored by ChronosPTM |
-| conditions | `conditions` of the study, `condition_id` per record (1.1) | `Condition` column in the observations, conditions table with `condition` (DATA_SCHEMA v1.1) | `fetch` writes the `Condition` column and `conditions.csv` (`condition_id` -> `condition`); `build` refuses them until the run spec has a drive per condition |
-| licence mode | `CHRONOSPTM_MODE` local or public; `redistribute` per study (1.1) | none | `fetch` records `api_mode`; the pack's `redistribute` must equal the stored one |
-| non-PTM readouts | `ptm_targets` required | protein rows have empty `Psite` | MFI or % readouts of a phospho-epitope are stored as the site's series with units in the metadata; total-protein series are not stored in ChronosPTM until it has a non-PTM readout type |
-| prescribed inputs | not data | `ms.csv` rows for a drive/pool | declared in `runs/<id>.toml [prescribed]`, copied to the run card; never uploaded as data |
-| measured drive | a study of its own | drive row of `ms.csv` | `[prescribed.drive] kind = "measured"` names its study key and site; fetched, never typed into a spec; no interpolation; its licence counts as well |
-| provenance | none (G1) | bundle `manifest.producer`, `provenance/` | run card ties bundle sha256 + records sha256 + spec sha256 + mechanism sha256 |
+| study id | `author_year` folder, `studies.name`, `key` (1.1); records carry `study_id`, `study_key` | run `study_key` | **same string**; one pack folder per measured series; records of another study are refused |
+| site | `uniprot_id`, `residue` `"S473"`, `modification_type` | ptmweave's canonical id `UNIPROTACC-RES-POS-PTM` | the join key everywhere, from `ptmweave map`, with `protein`, `gene`, `residue`, `position`, `ptm` beside it; never joined on gene names; unmapped rows are kept in the workbook, counted by status and not fitted |
+| time | `time_value` + `time_unit`: seconds, minutes, hours or days | columns named by the time, `time_unit` in the `meta` sheet (s, min, h) | the records' unit must be the pack's; days become hours; no positional columns, no default grid |
+| value | `log2fc` vs the minimum time; baseline column dropped; `baseline_time` (1.1) | `value_type` in the `meta` sheet | written as served (`log2_fc`), with the baseline observation 0 added at the pack's `baseline_time` |
+| missing and imputed | imputed rows flagged `is_imputed` unless the pack says `"impute": false` | a blank cell is no observation | imputed points are left blank and counted; a missing value is never invented |
+| duplicates | | one value per site, condition, replicate, time | a second value is refused; none is picked |
+| errors | `error`, `error_type`, `n` per value, original scale (1.1); `sigma` | one `sd` per row | kept in `errors.csv`; one pooled `sd` per series; used only if the spec sets `noise = "data"` |
+| conditions | `conditions` of the study, `condition_id` per record (1.1) | `condition` column and `conditions` sheet | every drive must cover every condition |
+| network | none | `ptmweave-network/1` with licences and sha256 in its manifest | the only network format; `no_redistribution` is stored by reference; public registration follows LICENSING |
+| licence mode | `CHRONOSPTM_MODE`; `redistribute` per study (1.1) | none | `fetch` records `api_mode`; the pack's `redistribute` must equal the stored one |
+| non-PTM readouts | `ptm_targets` required | layers `mrna`, `protein`, `phospho` | total-protein series are not stored in ChronosPTM until it has a non-PTM readout type |
+| prescribed inputs | not data | rows of the `protein` sheet and `prescribed = "protein:..."` | declared in the run spec, copied to the run card; never uploaded as data |
+| measured drive | a study of its own | a drive row | `[prescribed.drive] kind = "measured"` names its study key and site id; no interpolation; its licence counts as well |
+| strict inputs | | unknown keys and columns are errors | the kit refuses unknown keys in the run spec tables it reads |
+| provenance | none (G1) | bundle `manifest.study`, `manifest.producer`, `provenance/` | run card ties bundle, records, spec, mechanism, study files and network sha256 |
 
 Reconstruction caveat: log2 of a ratio of medians is not invertible to a *raw* value; the round trip returns the same FC, not the original MFI. The pack's `curation/source_long.csv` keeps the originals.
 
+| item | ChronosPTM | kit | rule |
+|---|---|---|---|
 | licence | none (proposed: `license`, `redistribute` in study metadata) | run card `licence` block | `licences/<key>.toml`; gates `export-public` and `register --public`; the attribution goes on the card and into `DATA_LICENSE.md` |

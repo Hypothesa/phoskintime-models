@@ -209,6 +209,40 @@ def _tfs_without_data(md: dict) -> dict | None:
     return {tf: said.get(how, how) for tf, how in sorted(found.items())} or None
 
 
+#: what the card keeps of a ptmcurve drive's origin (T2.2): where it came from, never its curve or band values
+DRIVE_ORIGIN = ("package", "version", "format_version", "sha256", "series", "condition", "curve", "value_type",
+                "noise_mode")
+
+
+def _drive_input(md: dict) -> dict | None:
+    """The kinase drive the run was given (`kinase_drive_input`): an input, not observed. Ids and origin only."""
+    rec = md.get("kinase_drive_input")
+    if not rec:
+        return None
+    origin = rec.get("origin") or {}
+    out = {"label": f"input (a {rec.get('source') or origin.get('package') or 'prescribed'} curve), not observed",
+           **{k: rec[k] for k in ("id", "kind", "role", "kinases") if k in rec}, "observed": bool(rec.get("observed"))}
+    if origin:
+        band = origin.get("band") or {}
+        out["origin"] = {**{k: origin[k] for k in DRIVE_ORIGIN if k in origin},
+                         **({"band": {k: band[k] for k in ("level", "of") if k in band}} if band else {})}
+    return out
+
+
+def _tf_drive_sites(md: dict) -> dict | None:
+    """{TF: the measured site chosen to drive it} (#85, `regulators.data_driven.<TF>.site`)."""
+    driven = (md.get("regulators") or {}).get("data_driven") or {}
+    return {tf: {"site": how["site"], "label": "measured, used as a drive"}
+            for tf, how in sorted(driven.items()) if isinstance(how, dict) and how.get("site")} or None
+
+
+def _delays(mechanism_path) -> dict | None:
+    """{assignment: {mean, stages}} of the mechanism's delayed assignments (T2.3); the stage count is structural."""
+    doc = tomllib.loads(Path(mechanism_path).read_text(encoding="utf-8"))
+    return {a["id"]: {"mean": a["delay"]["mean"], "stages": a["delay"]["stages"]}
+            for a in doc.get("assignments") or [] if isinstance(a, dict) and a.get("delay")} or None
+
+
 def provenance_labels(bundle: Path, man: dict) -> dict:
     """What in the model was not fitted or not observed, as the bundle records it."""
     md = _under(bundle, "provenance/metadata.json")
@@ -225,6 +259,7 @@ def provenance_labels(bundle: Path, man: dict) -> dict:
             "edges_left_out_of_the_network": net.get("edges_left_out"),
             "sites_without_kinase_edge": (net.get("unmatched") or {}).get("data_sites_without_kinase_edge"),
             "kinases_without_data": _dropped_kinases(md), "tfs_without_data": _tfs_without_data(md),
+            "kinase_drive_input": _drive_input(md), "tf_drive_sites": _tf_drive_sites(md),
             "latent_tfs": _latent_tfs(man), "declared_drive_sites": (md.get("inputs_report") or {}).get("declared_drive_sites"),
             "start_values_clamped": md.get("start_clamped"), "kinopt_tfopt_networks": (md.get("study") or {}).get("tool_networks"),
             "zero_influence": {k: zero.get(k) for k in ("fixed_parameters", "sites_without_kinase_inflow") if zero.get(k)}}
@@ -236,12 +271,43 @@ def _latent_tfs(man: dict) -> dict | None:
     return {"label": rec.get("label", "unobserved (latent)"), "tfs": sorted(rec.get("tfs") or {})} if rec else None
 
 
+#: metadata.json records of left-out edges (P-16): a list of the edges, or, in a by-reference bundle of phoskintime
+#: 0.8.0, only their count and regulator ids ({"n_edges": int, "regulators": [ids]}), which holds no edge
+EDGE_RECORDS = (("regulators", "dropped_edges"), ("regulators", "kinases_without_data", "dropped_edges"),
+                ("regulators", "zero_weight_edges", "kinase"), ("regulators", "zero_weight_edges", "tf"),
+                ("regulators", "negative_kinase_weights", "edges"),
+                ("regulators", "negative_kinase_weights", "kept_at_zero"),
+                ("inputs_report", "kinases_without_data", "dropped_edges"),
+                ("inputs_report", "kinopt_kinase_fallback", "only_kinopt"),
+                ("inputs_report", "kinopt_kinase_fallback", "only_phoskintime"),
+                ("inputs_report", "kinopt_kinase_fallback", "expected"),
+                ("inputs_report", "tfopt_tf_edges", "only_tfopt"), ("inputs_report", "tfopt_tf_edges", "only_phoskintime"))
+
+
+def n_edges(record) -> int:
+    """How many edges a P-16 record counts: `n_edges` of the counts-only dict, else the length of the edge list."""
+    if isinstance(record, dict):
+        return int(record.get("n_edges") or 0)
+    return len(record or [])
+
+
+def _lists_edges(md: dict) -> bool:
+    """Whether metadata.json lists any edge (a non-empty list in one of EDGE_RECORDS; a counts-only dict lists none)."""
+    for path in EDGE_RECORDS:
+        value = md
+        for key in path:
+            value = value.get(key) if isinstance(value, dict) else None
+        if isinstance(value, list) and value:
+            return True
+    return False
+
+
 def _dropped_kinases(md: dict) -> dict | None:
     """Ids and counts only: the card is published, and the list of lost edges is part of the network."""
     d = (md.get("regulators") or {}).get("kinases_without_data") or {}
     if not (d.get("kinases") or d.get("kinases_sites_only")):
         return None
-    return {"kinases": d.get("kinases") or [], "phosphosite_data_only_no_drive": d.get("kinases_sites_only") or [], "n_edges_dropped": len(d.get("dropped_edges") or []),
+    return {"kinases": d.get("kinases") or [], "phosphosite_data_only_no_drive": d.get("kinases_sites_only") or [], "n_edges_dropped": n_edges(d.get("dropped_edges")),
             "n_sites_without_any_kinase": len(d.get("sites_without_any_kinase") or [])}
 
 
@@ -266,9 +332,7 @@ def edges_in_bundle(bundle: Path) -> list[str]:
         if tables or inputs:
             found.append(name)
         elif name == "provenance/metadata.json":
-            md = json.loads(body)
-            regulators = md.get("regulators") or {}
-            if regulators.get("dropped_edges") or (regulators.get("kinases_without_data") or {}).get("dropped_edges"):
+            if _lists_edges(json.loads(body)):
                 found.append(name)
     return sorted(found)
 
@@ -392,7 +456,8 @@ def register(bundle, spec: dict, fetched, study_dir, *, spec_path, mechanism_pat
                               "initial_state": man.get("initial_state"), "fitted_mrna_start": _fitted_mrna_start(bundle)},
         "data_ref": data_ref,
         "prescribed_inputs": spec.get("prescribed", {}),
-        "mechanism": {"file": Path(mechanism_path).name, "sha256": sha256_file(mechanism_path)},
+        "mechanism": {"file": Path(mechanism_path).name, "sha256": sha256_file(mechanism_path),
+                      "delays": _delays(mechanism_path)},
         "run_spec_sha256": sha256_file(dst / "run_spec.toml"),
         "bundle_check": {"ok": chk.ok, "warnings": list(getattr(chk, "warnings", []))},
         "run_record": run_record,

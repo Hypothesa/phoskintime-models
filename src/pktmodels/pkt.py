@@ -57,3 +57,53 @@ def kinase_drive():
     """The library's kinase-drive class (`model.kinase_drive.KinaseDrive`), for the drive-shape tests."""
     from phoskintime.networkmodel.model.kinase_drive import KinaseDrive
     return KinaseDrive
+
+
+def facade():
+    """The `phoskintime` package, for `phoskintime.Model` and `phoskintime.compare` (the facade; `pktmodels.tools`
+    checks that the installed release has them)."""
+    import phoskintime
+    return phoskintime
+
+
+def study_convert():
+    """`phoskintime.study.convert`: the value types and time units a study folder declares, and their spellings."""
+    from phoskintime.study import convert
+    return convert
+
+
+def bundle_name(run_dir, zip: bool = False) -> str:
+    """The file name `api.make_bundle` gives a run's bundle by default (`<run name>.pkt`, `.pkt.zip` with zip)."""
+    from phoskintime.common.bundle.build import default_output
+    return default_output(run_dir, zip=zip).name
+
+
+def sbml_id(name: str) -> str:
+    """A name as PhosKinTime writes it in SBML ids (`networkmodel.sim.model.sbml_id`): observables, lab variables."""
+    from phoskintime.networkmodel.sim.model import sbml_id as _sbml_id
+    return _sbml_id(name)
+
+
+
+def runner_args(settings: dict) -> list[str]:
+    """Keyword settings as PhosKinTime runner options, checked against the runner's own parser (`runner.build_parser`):
+    `fit_evaluations_per_parameter=500` is `--fit-evaluations-per-parameter 500`, `sensitivity=True` the switch
+    `--sensitivity`, `sensitivity_by_observable=True` `--sensitivity-by-observable true`. An unknown name is refused."""
+    from collections import defaultdict
+    from phoskintime.networkmodel.run.runner import build_parser
+    actions = build_parser(defaultdict(lambda: None))._option_string_actions
+    out = []
+    for key, value in settings.items():
+        option = "--" + key.replace("_", "-")
+        action = actions.get(option)
+        if action is None:
+            raise ValueError(f"{key}: not a PhosKinTime runner option ({option}); "
+                             "python -m phoskintime.networkmodel.run.runner --help lists them")
+        if action.nargs == 0:                       # a switch
+            if not isinstance(value, bool):
+                raise ValueError(f"{key}: a switch ({option}); give True or False, not {value!r}")
+            out += [option] if value else []
+        else:
+            out += [option, ("true" if value else "false") if isinstance(value, bool) else str(value)]
+    return out
+

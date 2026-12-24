@@ -2,13 +2,14 @@
 
     python tools/check_guide_tools.py [kinopt command] [tfopt command]      # default: uvx, each tool in its own environment
 
-They cannot share an environment (KinOpt needs pandas 3, TFOpt pandas below 3)."""
+By default each runs in its own environment, as a user without the kit would run it; CI also gives this
+environment's own CLIs (the kit depends on both)."""
 import os, shlex, shutil, subprocess, sys, tempfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "examples" / "guide"))
-KINOPT, TFOPT = "uvx --python 3.13 kinopt@0.12.1", "uvx --python 3.13 tfopt@0.3.2"
+KINOPT, TFOPT = "uvx --python 3.13 kinopt@0.14.0", "uvx --python 3.13 tfopt@0.4.0"
 
 
 def main(kinopt=KINOPT, tfopt=TFOPT) -> int:

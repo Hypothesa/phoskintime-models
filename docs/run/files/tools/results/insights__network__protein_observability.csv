@@ -1,0 +1,4 @@
+protein,protein_index,n_sites,state_offset,site_offset,state_block_size,n_site_kinase_edges,n_observed_sites,tf_in_degree,tf_out_degree,observed_protein,observed_rna,observed_phospho,observed_any,weak_flag
+P42229,0,1,0,0,3,1,1,0,1,True,False,True,True,False
+P51692,1,1,3,1,3,1,1,0,1,True,False,True,True,False
+Q9NSE2,2,0,6,2,2,0,0,2,0,False,True,False,True,False

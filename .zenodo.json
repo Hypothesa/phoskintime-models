@@ -2,7 +2,7 @@
   "title": "phoskintime-models: fitted PhosKinTime models tied to their ChronosPTM data, run spec and licence",
   "description": "phoskintime-models is research software (the pkt-models kit) that ties a fitted PhosKinTime model to the ChronosPTM time series it was fitted to, to its run spec and to the licence of its data: study packs, a checked fetch from ChronosPTM, PhosKinTime projects, run cards and a licence gate for public registration. This record is for the software. It contains no study data and no registered model.",
   "upload_type": "software",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "access_right": "open",
   "license": "BSD-3-Clause",
   "language": "eng",

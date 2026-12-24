@@ -30,7 +30,6 @@ rates are drawn from their priors:
 
 ```python
 import pandas as pd
-from phoskintime.config_loader import shipped_file
 
 folder = Path("scratch/no_data")
 folder.mkdir(parents=True)
@@ -44,12 +43,17 @@ source = "user"
 '''
 (folder / "mechanism.toml").write_text(Path(api.presets()["distributive"]).read_text() + drive)
 edges = pd.DataFrame({"protein": ["GENEA", "GENEA"], "psite": ["Y_10", "S_20"], "kinase": "KINA", "alpha": 1.0})
+planned = {"protein": [0, 5, 10, 30, 60], "rna": [0, 5, 10, 30, 60], "phospho": [0, 5, 10, 30, 60]}   # minutes
 plan = api.build_model(folder / "mechanism.toml", edges, kinase_source="user", draw_from_prior=True, seed=1,
-                       priors=shipped_file("priors_lognormal.toml"), parameters={"tf_scale": 1.0},
-                       provenance={"tf_scale": "placeholder"}, out=folder / "model")
+                       time_points=planned, parameters={"tf_scale": 1.0}, provenance={"tf_scale": "placeholder"},
+                       out=folder / "model")         # the rates' priors: phoskintime's priors_lognormal.toml
 curves = api.simulate(api.load_model(folder / "model"), preset="timecourse", times=(0, 10, 30)).trajectories
 print("without data:", curves.variable.nunique())
 ```
+
+The prior draw is truncated to rate bounds that come from the observation time grids you plan to measure on:
+`time_points=` gives them, in minutes, for each layer. Give the times you would sample at; the bounds change with
+them. Without them, and with no config that has grids, the build stops and says which grids it needs.
 
 The curves show what the mechanism *can* do with plausible rates. One draw is one possibility, not a forecast. Repeat it with
 several seeds.

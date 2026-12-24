@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "phoskintime-models"
-version = "0.1.0"
+version = "0.2.0"
 description = "Fitted PhosKinTime models, each tied to the chronosptm data it was fitted to: registry, run cards, bundles."
 readme = "README.md"
 license = "BSD-3-Clause"
@@ -19,8 +19,9 @@ classifiers = [
     "Programming Language :: Python :: 3.14",
     "Topic :: Scientific/Engineering :: Bio-Informatics",
 ]
-requires-python = "==3.14.*"        # phoskintime 0.7.x requires exactly 3.14
-dependencies = ["phoskintime==0.7.2", "pandas", "openpyxl", "tomlkit", "ptmweave>=0.3.0"]
+requires-python = "==3.14.*"        # phoskintime 0.8.x requires exactly 3.14
+# pydot: TFOpt's diagram (it also needs Graphviz's dot); not tfopt[viz], which caps setuptools below 81
+dependencies = ["phoskintime==0.8.0", "pandas", "openpyxl", "tomlkit", "rich", "ptmweave>=0.5.0", "ptmcurve>=0.6.0", "phoskintime-ude>=0.2.0", "kinopt>=0.14.0", "tfopt>=0.4.0", "pydot>=4.0.1"]
 
 [project.urls]
 Homepage = "https://github.com/bibymaths/phoskintime-models"
@@ -29,7 +30,7 @@ Changelog = "https://github.com/bibymaths/phoskintime-models/blob/main/CHANGELOG
 Issues = "https://github.com/bibymaths/phoskintime-models/issues"
 
 [project.optional-dependencies]
-dev = ["pytest", "nbclient", "ipykernel"]     # the last two run the guide's notebook
+dev = ["pytest", "pytest-xdist", "nbclient", "ipykernel"]     # xdist: the suite in parallel; the last two run the guide's notebook
 
 [dependency-groups]
 docs = ["zensical==0.1.6"]      # documentation site only; not needed to use the kit
@@ -42,3 +43,4 @@ packages = ["src/pktmodels"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+

@@ -59,6 +59,20 @@ These repositories take a published time course to a fitted model that can be op
 The order of work: curated series → study pack → chronosptm → fetch → study folder (data, mechanism, network) → phoskintime fit → run bundle → registration and viewer.
 Study data stay under their publishers' licences; the code licence of a repository does not cover them.
 
+From Python, one class over a study folder connects all the tools ([Use it from Python](docs/python.md)):
+
+```python
+from pktmodels import Study
+study = Study("studies/il2", title="IL-2 signalling")
+study.data.add("protein", "raw/protein.csv", unit="min", values="linear_fc")
+study.kinases.fit(); study.kinases.activity.plot(top=10)
+```
+
+With `Study(..., show=True)` every table prints as a rich table and every figure opens beside the code (VS Code's image
+tab, PyCharm's Plots pane, a live results page, or inline in a notebook); `CI` turns it off. Everything a Study saves
+goes to `.run/pktmodels/<run id>/` beside the script, which git ignores by itself; figures at 1200 dpi.
+`pkt-models page` serves a finished run's results page again, to save from it.
+
 ## Layout
 
 | path | content |
@@ -67,7 +81,7 @@ Study data stay under their publishers' licences; the code licence of a reposito
 | `private/` | never in git: see below |
 | `runs/` | run specs (`<id>.toml`) |
 | `licences/` | per-study licence records |
-| `src/pktmodels/` | `pkt-models` CLI: pack, fetch, build, register, export-public, verify |
+| `src/pktmodels/` | `pkt-models` CLI: pack, fetch, build, register, export-public, verify; `pktmodels.Study` (`facade.py`) |
 | `docs/` | flow, contracts, licensing, gaps, worked example, viewing a run |
 | `tools/` | brand generator, public-safety check |
 | `CLAUDE.md`, `.claude/` | rules and skills for working with Claude Code |
@@ -81,6 +95,9 @@ uv sync --locked --extra dev      # Python 3.14, versions from uv.lock
 uv run pytest -q
 uv run pkt-models verify
 ```
+
+The tools are dependencies of the kit: phoskintime 0.8.0, ptmweave, ptmcurve, phoskintime-ude, KinOpt, TFOpt and pydot
+install together, with pip or uv. TFOpt's diagram (`study.tfs.diagram`) also needs Graphviz's `dot`.
 
 Installed from PyPI (from release 0.1.0), the kit works on the registry it is run in: the nearest folder at or above the
 working folder that has `runs/` and `licences/`, or the folder named by `PKT_MODELS_ROOT`:

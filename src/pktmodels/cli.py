@@ -32,6 +32,8 @@ def main(argv=None):
     g.add_argument("--public", action="store_true", help="mark the run public: needs an open licence with attribution, records from the API, a redistributable network and a bundle without local paths")
     e = sub.add_parser("export-public", help="numeric-only CSV + DATA_LICENSE.md, gated by licences/<key>.toml"); e.add_argument("long_csv"); e.add_argument("study_key"); e.add_argument("--out", required=True)
     sub.add_parser("index"); sub.add_parser("verify")
+    pg = sub.add_parser("page", help="serve a run's results page again, to save its results (default .run/pktmodels/latest)")
+    pg.add_argument("run", nargs="?"); pg.add_argument("--port", type=int, default=0)
     a = ap.parse_args(argv)
     if a.cmd == "pack":
         print(P.pack(a.long_csv, a.out_root, a.key, a.figure, a.panel, a.series_label, uniprot=a.uniprot, gene=a.gene, ptm=a.ptm, doi=a.doi, disease_doid=a.disease_doid, license_id=a.license_id, value_type=a.value_type)); return 0
@@ -79,6 +81,9 @@ def main(argv=None):
         print(X.export(a.long_csv, a.out, a.study_key)); return 0
     if a.cmd == "index":
         print(R.update_index()); return 0
+    if a.cmd == "page":
+        from . import page
+        page.Server(page.Page(page.run_folder(a.run) / "page"), a.port).serve_forever(); return 0
     if a.cmd == "verify":
         e = R.verify(); print("OK" if not e else "\n".join(e)); return 1 if e else 0
 

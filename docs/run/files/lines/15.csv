@@ -1,0 +1,2 @@
+source_id,target_id,edge_type,sign,score,evidence_class,source_db,db_version,reference,licence
+P23458,P42229-Y-694-phospho,enzyme->site,1,1.0,predicted,stand-in,0,,CC0-1.0

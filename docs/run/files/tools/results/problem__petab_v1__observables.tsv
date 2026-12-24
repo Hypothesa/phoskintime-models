@@ -1,0 +1,6 @@
+observableId	observableFormula	observableTransformation	noiseFormula	noiseDistribution
+obs_protein_P42229	max((P_P42229 + X_P42229_Y_694), 9.9999999999999998e-13) / 1	log	exp(ln_sigma_protein)	normal
+obs_protein_P51692	max((P_P51692 + X_P51692_Y_699), 9.9999999999999998e-13) / 1	log	exp(ln_sigma_protein)	normal
+obs_mrna_Q9NSE2	max(R_Q9NSE2, 9.9999999999999998e-13) / max(R4_Q9NSE2, 9.9999999999999998e-13)	log	exp(ln_sigma_mrna)	normal
+obs_phospho_P42229_Y_694	max((X_P42229_Y_694), 9.9999999999999998e-13) / 0.29999999999999999	log	exp(ln_sigma_phospho)	normal
+obs_phospho_P51692_Y_699	max((X_P51692_Y_699), 9.9999999999999998e-13) / 0.29999999999999999	log	exp(ln_sigma_phospho)	normal

@@ -51,3 +51,18 @@ def build_network(entities_csv, out, *, sources: list[str], min_evidence: str, e
     argv += _options(mapping, cache, offline)
     if code := main(argv):
         raise WeaveError(f"ptmweave build failed (exit {code}): ptmweave {' '.join(argv)}")
+
+
+def module():
+    """The `ptmweave` package (`build`, `read`, `Network`), for `pktmodels.Study.network` (through `pktmodels.tools`)."""
+    import ptmweave
+    return ptmweave
+
+
+def map_file(source, out, *, key: str | None = None, mapping=None, cache=None, offline=False) -> Path:
+    """`ptmweave map <source> -o <out> [--key KEY]`, e.g. on what `ptmcurve entities` wrote (key "site_id")."""
+    from ptmweave.cli import main
+    argv = ["map", str(source), "-o", str(out), *(["--key", key] if key else []), *_options(mapping, cache, offline)]
+    if code := main(argv):
+        raise WeaveError(f"ptmweave map failed (exit {code}): ptmweave {' '.join(argv)}")
+    return Path(out)

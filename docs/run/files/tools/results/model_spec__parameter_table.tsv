@@ -1,0 +1,20 @@
+parameter	group	per	protein	psite	kinase	sbml_id	unit	tags	lower	upper	start	estimate	provenance
+A_i[P42229]	A_i	protein	P42229			A_P42229	per_min	rate;synthesis;transcription;nonnegative	0.00033447782748516304	5.211969081082993	1.0	1	fitted
+A_i[P51692]	A_i	protein	P51692			A_P51692	per_min	rate;synthesis;transcription;nonnegative	0.00033447782748516304	5.211969081082993	1.0	1	fitted
+A_i[Q9NSE2]	A_i	protein	Q9NSE2			A_Q9NSE2	per_min	rate;synthesis;transcription;nonnegative	0.00033447782748516304	5.211969081082993	1.0	1	fitted
+B_i[P42229]	B_i	protein	P42229			B_P42229	per_min	rate;decay;mrna_decay;nonnegative	0.0017560085942971055	0.15350567286626973	0.05000000000000001	1	fitted
+B_i[P51692]	B_i	protein	P51692			B_P51692	per_min	rate;decay;mrna_decay;nonnegative	0.0017560085942971055	0.15350567286626973	0.05000000000000001	1	fitted
+B_i[Q9NSE2]	B_i	protein	Q9NSE2			B_Q9NSE2	per_min	rate;decay;mrna_decay;nonnegative	0.0017560085942971055	0.15350567286626973	0.05000000000000001	1	fitted
+C_i[P42229]	C_i	protein	P42229			C_P42229	per_min	rate;translation;nonnegative	0.00020687557936972136	2.482688283436154	0.5	1	fitted
+C_i[P51692]	C_i	protein	P51692			C_P51692	per_min	rate;translation;nonnegative	0.00020687557936972136	2.482688283436154	0.5	1	fitted
+C_i[Q9NSE2]	C_i	protein	Q9NSE2			C_Q9NSE2	per_min	rate;translation;nonnegative	0.00020687557936972136	2.482688283436154	0.5	1	fitted
+D_i[P42229]	D_i	protein	P42229			D_P42229	per_min	rate;decay;protein_decay;nonnegative	0.0017560085942971055	0.46051701859880906	0.05000000000000001	1	fitted
+D_i[P51692]	D_i	protein	P51692			D_P51692	per_min	rate;decay;protein_decay;nonnegative	0.0017560085942971055	0.46051701859880906	0.05000000000000001	1	fitted
+D_i[Q9NSE2]	D_i	protein	Q9NSE2			D_Q9NSE2	per_min	rate;decay;protein_decay;nonnegative	0.0017560085942971055	0.46051701859880906	0.05000000000000001	1	fitted
+E_i[P42229]	E_i	protein	P42229			E_P42229	per_min	rate;dephosphorylation;nonnegative	0.0017560085942971055	0.46051701859880906	0.46051701859880906	1	fitted
+E_i[P51692]	E_i	protein	P51692			E_P51692	per_min	rate;dephosphorylation;nonnegative	0.0017560085942971055	0.46051701859880906	0.46051701859880906	1	fitted
+E_i[Q9NSE2]	E_i	protein	Q9NSE2			E_Q9NSE2	per_min	rate;dephosphorylation;nonnegative	1.0	1.0	1.0	0	placeholder
+c_k[P23458]	c_k	kinase			P23458	ck_P23458	per_min	gain;kinase_gain	0.0017560085942971055	15.0	0.009999999999999998	1	fitted
+tf_scale	tf_scale	global				tf_scale	dimensionless	gain;tf_gain;nonnegative	0.5	4.999999999999999	1.0	1	fitted
+Dp_i[P42229_Y_694]	Dp_i	site	P42229	Y_694		Dp_P42229_Y_694	per_min	rate;decay;phospho_decay;nonnegative	0.0017560085942971055	0.46051701859880906	0.10000000000000002	1	fitted
+Dp_i[P51692_Y_699]	Dp_i	site	P51692	Y_699		Dp_P51692_Y_699	per_min	rate;decay;phospho_decay;nonnegative	0.0017560085942971055	0.46051701859880906	0.10000000000000002	1	fitted

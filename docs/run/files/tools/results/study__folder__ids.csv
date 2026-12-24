@@ -1,0 +1,8 @@
+input_row,input,id,accession,gene,residue,position,ptm,status,reason
+1,P23458,P23458,P23458,JAK1,,,,ok,
+2,P23458 Y1034 phospho,P23458-Y-1034-phospho,P23458,JAK1,Y,1034,phospho,ok,residue not checked: the mapping table has no sequence for P23458
+3,P42229,P42229,P42229,STAT5A,,,,ok,
+4,P42229 Y694 phospho,P42229-Y-694-phospho,P42229,STAT5A,Y,694,phospho,ok,residue not checked: the mapping table has no sequence for P42229
+5,P51692,P51692,P51692,STAT5B,,,,ok,
+6,P51692 Y699 phospho,P51692-Y-699-phospho,P51692,STAT5B,Y,699,phospho,ok,residue not checked: the mapping table has no sequence for P51692
+7,Q9NSE2,Q9NSE2,Q9NSE2,CISH,,,,ok,

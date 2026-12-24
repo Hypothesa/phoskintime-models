@@ -45,8 +45,8 @@ no curated kinase, and check that your conclusion holds without them. The Kinase
 ## Weights
 
 When two kinases share a site, the model needs to know how they share it. [KinOpt](https://github.com/bibymaths/kinopt) estimates
-the weights from your time courses; TFOpt does so for transcription factors. They need different package versions, so give each its
-own environment:
+the weights from your time courses; TFOpt does so for transcription factors. Both install with the kit, next to PhosKinTime;
+`uvx` also runs each on its own:
 
 ```bash
 uvx kinopt run studies/inhibits_KINA --condition ligand

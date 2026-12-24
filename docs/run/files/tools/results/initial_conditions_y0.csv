@@ -1,0 +1,9 @@
+entity,kind,substate,value
+P42229,mRNA,R,20.0
+P42229,protein_state,P0,0.7
+P42229,phospho_state,Y_694,0.3
+P51692,mRNA,R,20.0
+P51692,protein_state,P0,0.7
+P51692,phospho_state,Y_699,0.3
+Q9NSE2,mRNA,R,1.0
+Q9NSE2,protein_state,P0,10.0

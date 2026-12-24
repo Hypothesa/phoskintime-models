@@ -1,0 +1,2 @@
+kinase,kinase_index,n_downstream_sites,has_input_trajectory,input_min,input_median,input_max,input_dynamic_range,weak_flag
+P23458,0,2,True,1.0,1.0,1.0,0.0,False

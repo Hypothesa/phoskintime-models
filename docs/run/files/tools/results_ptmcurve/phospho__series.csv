@@ -1,0 +1,4 @@
+site_id,condition,n_rows,n_missing,n_distinct_times,t_first,t_last,not_smoothable,constrained,mean_sd_ratio,baseline,jitter,fit_converged,fit_iterations,fit_grad_norm,ptm_id,protein,gene,residue,position,ptm
+P23458_Y1034,IL2,10,0,5,0.0,60.0,false,true,0.10357994149469159,20.174381363700842,0.0,true,66,3.7325119317152674e-7,P23458-Y-1034-phospho,P23458,JAK1,Y,1034,phospho
+P42229_Y694,IL2,10,0,5,0.0,60.0,false,true,0.10357994149469159,20.56252546459595,0.0,true,66,3.7325119317152674e-7,P42229-Y-694-phospho,P42229,STAT5A,Y,694,phospho
+P51692_Y699,IL2,10,0,5,0.0,60.0,false,true,0.10357994149469159,20.433144091950854,0.0,true,66,3.7325119317152674e-7,P51692-Y-699-phospho,P51692,STAT5B,Y,699,phospho

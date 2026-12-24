@@ -1,0 +1,11 @@
+sample	condition	replicate	time	time_unit
+IL2_0min_1	IL2	1	0	min
+IL2_5min_1	IL2	1	5	min
+IL2_15min_1	IL2	1	15	min
+IL2_30min_1	IL2	1	30	min
+IL2_60min_1	IL2	1	60	min
+IL2_0min_2	IL2	2	0	min
+IL2_5min_2	IL2	2	5	min
+IL2_15min_2	IL2	2	15	min
+IL2_30min_2	IL2	2	30	min
+IL2_60min_2	IL2	2	60	min

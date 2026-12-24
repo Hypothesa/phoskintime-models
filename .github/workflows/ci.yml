@@ -3,12 +3,17 @@ on:
   push:
     branches: [main]
   pull_request:
+  schedule:
+    - cron: "17 3 * * 1"     # Mondays: the real run on a fresh runner image (ubuntu-latest moved under us once)
+  workflow_dispatch:
 permissions:
   contents: read
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
+  # The jobs run side by side. test (a required check) is the suite on every runner core; examples is the quick
+  # checks; real-run is examples/my_study.py on the released tools, about 15 minutes, only when what it runs changed.
   test:
     name: test
     runs-on: ubuntu-latest
@@ -16,14 +21,81 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: { enable-cache: true }
       - run: uv python install 3.14
       # --locked: fail if uv.lock does not match pyproject.toml, instead of updating it
       - run: uv sync --locked --extra dev --python 3.14
       # The ChronosPTM tests (sqlalchemy, CHRONOSPTM_DIR) and the private-data tests are skipped here on purpose
-      - run: uv run --locked --extra dev pytest -q -rs
+      - run: uv run --locked --extra dev pytest -q -rs -n auto
+  examples:
+    name: examples
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: { enable-cache: true }
+      - run: uv python install 3.14
+      - run: uv sync --locked --extra dev --python 3.14
       - run: uv run --locked --extra dev pkt-models verify
       # study init -> map -> check, failing on any warning
       - run: uv run --locked --extra dev python tools/study_smoke.py
+      # examples/my_study.py top to bottom, as written, on stand-ins, then the gallery
+      - run: uv run --locked --extra dev python tools/build_gallery.py --check
+      - run: uv run --locked --extra dev python tools/run_my_study.py --gallery
+  changes:
+    name: changes
+    runs-on: ubuntu-latest
+    outputs:
+      real: ${{ steps.what.outputs.real }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      # A pull request runs the real run when it changes what the run runs; main, the weekly run and a manual run always do
+      - id: what
+        env:
+          EVENT: ${{ github.event_name }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+        run: |
+          if [ "$EVENT" != pull_request ]; then echo "real=true" >> "$GITHUB_OUTPUT"; exit 0; fi
+          changed=$(git diff --name-only "$BASE" HEAD)
+          echo "$changed"
+          if echo "$changed" | grep -qE '^(src/|examples/|tests/standins\.py|tools/run_my_study\.py|tools/build_run_page\.py|pyproject\.toml|uv\.lock|\.github/workflows/ci\.yml)'; then
+            echo "real=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "real=false" >> "$GITHUB_OUTPUT"
+          fi
+  real-run:
+    name: real-run
+    needs: changes
+    if: needs.changes.outputs.real == 'true'
+    # 24.04: the CellML export needs libxml2.so.2, which ubuntu-latest (26.04) no longer ships (GAPS P-28)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with: { persist-credentials: false }
+      - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
+        with: { enable-cache: true }
+      - run: uv python install 3.14
+      # Graphviz's dot draws TFOpt's diagram (study.tfs.diagram)
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends graphviz
+      - run: uv sync --locked --extra dev --python 3.14
+      # Real fits of the invented data; a stand-in only for ptmweave's build, which downloads its sources. Each line
+      # with its seconds and what it returned goes to the job summary, also when a line fails.
+      - run: uv run --locked --extra dev python tools/run_my_study.py "$RUNNER_TEMP/my_study" --real --summary "$RUNNER_TEMP/summary.md"
+      - if: always()
+        run: if [ -f "$RUNNER_TEMP/summary.md" ]; then cat "$RUNNER_TEMP/summary.md" >> "$GITHUB_STEP_SUMMARY"; fi
+      # What the tools wrote (figures, tables, the report), to open from the run's page; invented data only
+      - if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: my-study-real-run
+          path: |
+            ${{ runner.temp }}/my_study/studies/il2/results*/
+            ${{ runner.temp }}/my_study/.run/
+          retention-days: 7
+          include-hidden-files: true
+          if-no-files-found: warn
   guide-tools:
     name: guide-tools
     runs-on: ubuntu-latest
@@ -32,8 +104,9 @@ jobs:
         with: { persist-credentials: false }
       - uses: astral-sh/setup-uv@36300bab3f61b84e19f32b6bd26b7897f3c7e951  # v10.4.2
       - run: uv sync --locked --python 3.14
-      # the released KinOpt and TFOpt on the guide's invented study, each in its own environment
+      # the released KinOpt and TFOpt on the guide's invented study, each in its own environment, then in this one
       - run: uv run --locked python tools/check_guide_tools.py
+      - run: uv run --locked python tools/check_guide_tools.py "$PWD/.venv/bin/kinopt" "$PWD/.venv/bin/tfopt"
   public-safety:
     name: public-safety
     runs-on: ubuntu-latest

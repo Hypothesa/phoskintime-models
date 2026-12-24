@@ -215,10 +215,42 @@ def test_no_redistribution_network_is_published_only_by_reference_and_without_ed
     ("provenance/inputs/00_kinase_net.csv", "GeneID,Psite,Kinase\nP1,Y_1,K1\n"),
     ("provenance/inputs/01_tf_net.csv", "Source,Target\nT1,P1\n"),
     ("provenance/study/folder/network/edges.parquet", "x"),
-    ("provenance/metadata.json", '{"regulators": {"kinases_without_data": {"dropped_edges": [["P1", "Y_1", "K1"]]}}}')])
+    ("provenance/metadata.json", '{"regulators": {"kinases_without_data": {"dropped_edges": [["P1", "Y_1", "K1"]]}}}'),
+    ("provenance/metadata.json", '{"regulators": {"zero_weight_edges": {"kinase": [["P1", "Y_1", "K1"]]}}}'),
+    ("provenance/metadata.json", '{"inputs_report": {"tfopt_tf_edges": {"only_tfopt": [["T1", "P1"]]}}}')])
 def test_edges_left_in_a_by_reference_bundle_block_public(reg, name, body):
     args = {"reference": True, "members": {name: body}}
     reg.refused(licence.LicenceError, f"still holds its edges in {name}", visibility="public", terms=CLOSED_NET, bundle_args=args)
+
+
+#: phoskintime 0.8.0 (P-16): a by-reference bundle's metadata.json keeps only counts and regulator ids of these
+COUNTS_ONLY = {"n_edges": 2, "regulators": ["K9"]}
+P16_METADATA = {
+    "regulators": {"dropped_edges": COUNTS_ONLY,
+                   "kinases_without_data": {"kinases": ["K9"], "dropped_edges": COUNTS_ONLY,
+                                            "sites_without_any_kinase": [["P1", "Y_1"]]},
+                   "zero_weight_edges": {"kinase": COUNTS_ONLY, "tf": COUNTS_ONLY},
+                   "negative_kinase_weights": {"edges": COUNTS_ONLY, "kept_at_zero": COUNTS_ONLY}},
+    "inputs_report": {"kinases_without_data": {"dropped_edges": COUNTS_ONLY},
+                      "kinopt_kinase_fallback": {"only_kinopt": COUNTS_ONLY, "only_phoskintime": COUNTS_ONLY,
+                                                 "expected": COUNTS_ONLY},
+                      "tfopt_tf_edges": {"only_tfopt": COUNTS_ONLY, "only_phoskintime": COUNTS_ONLY}}}
+
+
+def test_counts_of_left_out_edges_in_a_by_reference_bundle_do_not_block_public(reg):
+    """0.8.0's counts-only records hold no edge, even when edges were left out (n_edges > 0)."""
+    args = {"reference": True, "members": {"provenance/metadata.json": json.dumps(P16_METADATA)}}
+    card = _card(reg.go(S.spec(run={"id": "public1"}), visibility="public", terms=CLOSED_NET, bundle_args=args))
+    assert card["labels"]["kinases_without_data"]["n_edges_dropped"] == 2
+
+
+def test_card_counts_left_out_edges_of_either_shape(reg):
+    lists = {"kinases_without_data": {"kinases": ["K9"], "dropped_edges": [["P1", "Y_1", "K9"]] * 3}}
+    assert _card(reg.go(bundle_args={"metadata": {"regulators": lists}}))["labels"]["kinases_without_data"][
+        "n_edges_dropped"] == 3
+    counts = {"kinases_without_data": {"kinases": ["K9"], "dropped_edges": {"n_edges": 0, "regulators": []}}}
+    assert _card(reg.go(S.spec(run={"id": "r2"}), bundle_args={"run_id": "r2", "metadata": {"regulators": counts}}))[
+        "labels"]["kinases_without_data"]["n_edges_dropped"] == 0
 
 
 def test_card_lists_kinases_left_out_without_listing_their_edges(reg):

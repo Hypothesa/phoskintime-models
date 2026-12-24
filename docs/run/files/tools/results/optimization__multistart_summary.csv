@@ -1,0 +1,21 @@
+start_id,seed,final_objective,sbmlsim_cost,engine_cost,success,convergence_status,optimizer_success,accepted,runtime_seconds,number_of_iterations,stop_reason,selected_best
+0,42,,-53.70741080074413,-53.70741080074413,False,budget_exhausted,False,False,31.822503408,,sbmlsim least_squares: MaxEvaluations,False
+1,43,,-53.70740824262725,-53.70740824262725,False,budget_exhausted,False,False,73.98675219,,sbmlsim least_squares: MaxEvaluations,False
+2,44,,-53.707443645646435,-53.707443645646435,False,budget_exhausted,False,False,53.469308576,,sbmlsim least_squares: MaxEvaluations,False
+3,45,-66.83619164147812,-46.79910011646007,-46.79910011646007,True,converged,True,True,8.136893788,,sbmlsim least_squares: RelativeCostTolerance,False
+4,46,,-53.70744007770031,-53.70744007770031,False,budget_exhausted,False,False,52.695325532,,sbmlsim least_squares: MaxEvaluations,False
+5,47,,-53.707301678809245,-53.707301678809245,False,budget_exhausted,False,False,31.723032805,,sbmlsim least_squares: MaxEvaluations,False
+6,48,,-46.52741353289912,-46.52741353289912,False,budget_exhausted,False,False,77.328060705,,sbmlsim least_squares: MaxEvaluations,False
+7,49,,-46.8095755363056,-46.8095755363056,False,budget_exhausted,False,False,52.586029938,,sbmlsim least_squares: MaxEvaluations,False
+8,50,,-53.707364695692604,-53.707364695692604,False,budget_exhausted,False,False,32.004425303,,sbmlsim least_squares: MaxEvaluations,False
+9,51,,-26.507130629398034,-26.507130629398034,False,budget_exhausted,False,False,32.088501462,,sbmlsim least_squares: MaxEvaluations,False
+10,52,,-46.80962510712675,-46.80962510712675,False,budget_exhausted,False,False,75.834551547,,sbmlsim least_squares: MaxEvaluations,False
+11,53,,-46.8096743001222,-46.8096743001222,False,budget_exhausted,False,False,29.02856516,,sbmlsim least_squares: MaxEvaluations,False
+12,54,,-53.707231221197844,-53.707231221197844,False,budget_exhausted,False,False,30.935181023,,sbmlsim least_squares: MaxEvaluations,False
+13,55,,-53.70737698061089,-53.70737698061089,False,budget_exhausted,False,False,31.770904416,,sbmlsim least_squares: MaxEvaluations,False
+14,56,,-53.70734609908891,-53.70734609908891,False,budget_exhausted,False,False,32.311290589,,sbmlsim least_squares: MaxEvaluations,False
+15,57,-73.73807560611968,-53.70073220281574,-53.70073220281574,True,converged,True,True,1.504016963,,sbmlsim least_squares: RelativeCostTolerance,True
+16,58,,-53.70744420911433,-53.70744420911433,False,budget_exhausted,False,False,31.902233296,,sbmlsim least_squares: MaxEvaluations,False
+17,59,,-53.7073902223442,-53.7073902223442,False,budget_exhausted,False,False,32.354433312,,sbmlsim least_squares: MaxEvaluations,False
+18,60,,-53.70737295953745,-53.70737295953745,False,budget_exhausted,False,False,32.178832565,,sbmlsim least_squares: MaxEvaluations,False
+19,61,,-53.70738541456058,-53.70738541456058,False,budget_exhausted,False,False,32.307357822,,sbmlsim least_squares: MaxEvaluations,False

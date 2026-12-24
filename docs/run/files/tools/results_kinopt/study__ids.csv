@@ -1,0 +1,7 @@
+entity,input_row,input,id,accession,gene,residue,position,ptm,status,reason
+P42229,1,P42229 STAT5A,P42229,P42229,STAT5A,,,,ok,
+P51692,2,P51692 STAT5B,P51692,P51692,STAT5B,,,,ok,
+P23458,3,P23458 JAK1,P23458,P23458,JAK1,,,,ok,
+P23458-Y-1034-phospho,4,P23458 JAK1 Y 1034 phospho,P23458-Y-1034-phospho,P23458,JAK1,Y,1034,phospho,ok,
+P42229-Y-694-phospho,5,P42229 STAT5A Y 694 phospho,P42229-Y-694-phospho,P42229,STAT5A,Y,694,phospho,ok,
+P51692-Y-699-phospho,6,P51692 STAT5B Y 699 phospho,P51692-Y-699-phospho,P51692,STAT5B,Y,699,phospho,ok,

@@ -92,8 +92,11 @@ GitHub release, then PyPI.
 - GitHub → *Settings* → *Environments* → new environment `pypi`; under *Deployment branches and tags* allow only tags `v*`.
 - Zenodo → *GitHub* → switch the repository on. Each GitHub release then gets a DOI; `.zenodo.json` holds the metadata.
 
-1. **Pin a released phoskintime.** In `pyproject.toml` replace the git pin with `phoskintime==0.7.1` (and remove
-   `[tool.hatch.metadata] allow-direct-references`) once 0.7.1 is on PyPI, then `uv lock` and run the tests.
+1. **Pin the released tools.** `pyproject.toml` pins phoskintime exactly (`phoskintime==0.8.0`) and the other tools
+   from below; after a change, `uv lock` and run the tests. When a pin or `uv.lock` changed, rebuild the docs' "A full
+   run" (`tests/test_run_page.py` fails until you do): `uv run --locked --extra dev python tools/build_run_page.py`.
+   It takes about 15 minutes (real fits of the invented data) and needs a headless Chromium for the app's screenshot
+   (Playwright's, or Chromium or Chrome on the PATH); commit `docs/run/`.
 2. **Set the date.** Replace `RELEASE-DATE` in `CHANGELOG.md` with the day of the tag (`YYYY-MM-DD`), and add
    `date-released: YYYY-MM-DD` to `CITATION.cff`. Version 0.1.0 is already in `pyproject.toml`,
    `src/pktmodels/__init__.py` and `CITATION.cff`.

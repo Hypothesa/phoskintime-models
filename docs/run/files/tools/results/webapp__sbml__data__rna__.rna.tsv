@@ -1,0 +1,9 @@
+protein	time	fc	condition	replicate	time_unit	fc_unit
+Q9NSE2	0.0	1.0	IL2	1	min	dimensionless
+Q9NSE2	0.0	1.0	IL2	2	min	dimensionless
+Q9NSE2	15.0	2.5009803921568627	IL2	1	min	dimensionless
+Q9NSE2	15.0	2.4721153846153845	IL2	2	min	dimensionless
+Q9NSE2	30.0	3.2362745098039216	IL2	1	min	dimensionless
+Q9NSE2	30.0	3.1932692307692307	IL2	2	min	dimensionless
+Q9NSE2	60.0	3.772549019607843	IL2	1	min	dimensionless
+Q9NSE2	60.0	3.719230769230769	IL2	2	min	dimensionless

@@ -1,0 +1,8 @@
+protein,gene,residue,position,ptm
+P23458,JAK1,,,
+P23458,JAK1,Y,1034,phospho
+P42229,STAT5A,,,
+P42229,STAT5A,Y,694,phospho
+P51692,STAT5B,,,
+P51692,STAT5B,Y,699,phospho
+Q9NSE2,CISH,,,
